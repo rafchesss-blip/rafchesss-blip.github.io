@@ -384,8 +384,9 @@ input,textarea,select{font:inherit;color:inherit}
    1.6.1 Flüssigeres Zoomen (Ebenen schneller gezeichnet, Zwei-Finger-Zoom geglättet, Zoom-Knöpfe gleiten)
    1.6.2 Keine Verpixelung beim Hineinzoomen (Papierstruktur passt sich der Zoomstufe an, präzise Kanten bei starker Vergrößerung)
    1.6.3 Füllungen werden als glatte Umrisse gezeichnet statt als Pixelbild (auch bestehende)
-   1.7.0 Texte bearbeiten (Text-Werkzeug antippen oder Stift in der Auswahl-Leiste); Farbwahl färbt Auswahl und Text sofort um */
-const VERSION = '1.7.0';
+   1.7.0 Texte bearbeiten (Text-Werkzeug antippen oder Stift in der Auswahl-Leiste); Farbwahl färbt Auswahl und Text sofort um
+   1.7.1 Text-Werkzeug: vorhandenen Text ziehen verschiebt ihn */
+const VERSION = '1.7.1';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const P2 = x => Math.pow(2, x);
@@ -1662,7 +1663,10 @@ function startAct(e, x, y) {
   } else if (tool === 'fill') {
     S.act = { kind: 'fill', id, type, t0, x, y, x0f: x, y0f: y };
   } else if (tool === 'text') {
-    S.act = { kind: 'text', id, type, t0, x, y };
+    // vorhandenen Text ziehen = verschieben, antippen = bearbeiten
+    const hit = hitAt(x, y, 6);
+    if (hit && hit.t === 'text') { S.sel = new Set([hit.id]); S.act = { kind: 'move', id, type, x0: x, y0: y, x, y, orig: selOrig(), tapText: hit, txtTool: true }; S.dOver = true; }
+    else S.act = { kind: 'text', id, type, t0, x, y };
   } else if (tool === 'select') {
     const b = S.sel.size ? selBox() : null;
     if (b && Math.hypot(x - (b[2] + 6), y - (b[3] + 6)) < 22) {
@@ -1730,7 +1734,8 @@ function endAct(a, x, y) {
       const before = a.orig.map(o => o.ser), after = [];
       for (const o of a.orig) { const it = S.byId.get(o.id); if (!it) continue; setAbs(it); it._g = it.t === 'text' ? null : it._g; S.dirtyChunks.add(it.c); after.push(ser(it)); }
       commit({ type: 'mod', before, after });
-    } else if (a.tapText) openTextEd(null, null, a.tapText);
+    } else if (a.tapText) { if (a.txtTool) S.sel.clear(); openTextEd(null, null, a.tapText); }
+    if (a.txtTool) S.sel.clear();
   } else if (a.kind === 'band') {
     S.sel.clear();
     const poly = a.poly, f = fNow();
@@ -1755,7 +1760,7 @@ function cancelAct() {
   const a = S.act; if (!a) return;
   if (a.kind === 'draw' || a.kind === 'shape') { if (S.live && a.kind === 'draw' && performance.now() - a.t0 > 350 && S.live.pts.length > 30) { const it = S.live; S.live = null; addItems([it]); } else S.live = null; }
   else if (a.kind === 'erase' && a.removed.length) commit({ type: 'del', items: a.removed });
-  else if (a.kind === 'move' || a.kind === 'scale') for (const o of a.orig) { const it = S.byId.get(o.id); if (it) { it.rx = o.rx; it.ry = o.ry; it.s = o.s; } }
+  else if (a.kind === 'move' || a.kind === 'scale') { for (const o of a.orig) { const it = S.byId.get(o.id); if (it) { it.rx = o.rx; it.ry = o.ry; it.s = o.s; } } if (a.txtTool) S.sel.clear(); }
   S.act = null; S.dMain = S.dOver = true;
 }
 function inPoly(p, x, y) {
