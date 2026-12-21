@@ -379,8 +379,9 @@ input,textarea,select{font:inherit;color:inherit}
    1.4.0 Füllwerkzeug, Pinsel-Auswahl repariert
    1.4.1 Abtauchen: außerhalb der Leinwand wird nichts gezeichnet
    1.5.0 Ebenen; neue Stifte (perfect-freehand, Bleistift/Kohle/Wachsmalstift mit Papierstruktur, Kuli, Aquarell)
-   1.6.0 Lasso-Auswahl, Farbwähler mit Pipette, Füllen auf dem iPad repariert */
-const VERSION = '1.6.0';
+   1.6.0 Lasso-Auswahl, Farbwähler mit Pipette, Füllen auf dem iPad repariert
+   1.6.1 Flüssigeres Zoomen (Ebenen schneller gezeichnet, Zwei-Finger-Zoom geglättet, Zoom-Knöpfe gleiten) */
+const VERSION = '1.6.1';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const P2 = x => Math.pow(2, x);
@@ -732,10 +733,16 @@ const BR = {
     const pts = it.pts, n = pts.length / 3;
     c.lineWidth = it.w; c.lineCap = 'round'; c.lineJoin = 'round';
     if (n === 1) { c.fillStyle = `hsl(${it.h0 || 0},90%,55%)`; c.beginPath(); c.arc(pts[0], pts[1], it.w / 2, 0, 7); c.fill(); return; }
-    for (let i = 1; i < n; i++) {
-      c.strokeStyle = `hsl(${((it.h0 || 0) + i * 4) % 360},90%,55%)`;
-      c.beginPath(); c.moveTo(pts[i * 3 - 3], pts[i * 3 - 2]); c.lineTo(pts[i * 3], pts[i * 3 + 1]); c.stroke();
-    }
+    const segs = geo(it, 'rb', () => {
+      const out = [];
+      for (let i = 1; i < n; i += 4) {
+        const q = new Path2D(); q.moveTo(pts[i * 3 - 3], pts[i * 3 - 2]);
+        for (let j = i; j < Math.min(n, i + 4); j++) q.lineTo(pts[j * 3], pts[j * 3 + 1]);
+        out.push([`hsl(${((it.h0 || 0) + i * 4) % 360},90%,55%)`, q]);
+      }
+      return out;
+    });
+    for (const [col, q] of segs) { c.strokeStyle = col; c.stroke(q); }
   } },
   erase: { n: 'Radierer', pad: 1, hidden: true, draw(c, it) { c.globalCompositeOperation = 'destination-out'; c.globalAlpha = 1; lineStroke(c, it, it.w); } }
 };
@@ -944,6 +951,25 @@ function drawMain() {
     if (S.live && S.live.b === 'erase') drawItem(c, S.live, f, S.dpr);
     c.restore(); return;
   }
+  // Schneller Weg: Ebenen der Reihe nach direkt zeichnen. Eigene Zwischenflächen braucht es nur,
+  // wenn auf einer höheren Ebene mit dem Gummi-Radierer radiert wurde (sonst würde er tiefere Ebenen mitlöschen).
+  const vis = L.filter(l => l.vis), idx = new Map(L.map((l, i) => [l.id, i]));
+  const lowest = vis.length ? vis[0].id : null;
+  let needPool = false;
+  for (const it of S.items) if (it.b === 'erase') { const l = layerOf(it); if (l.vis && l.id !== lowest) { needPool = true; break; } }
+  if (S.live && S.live.b === 'erase' && S.live.L !== lowest) needPool = true;
+  if (!needPool) {
+    const buckets = L.map(() => []);
+    for (const it of S.items) { const l = layerOf(it); if (l.vis) buckets[idx.get(l.id)].push(it); }
+    clipFrame(c, S.dpr);
+    L.forEach((l, i) => {
+      if (!l.vis) return;
+      const op = l.op / 100;
+      for (const it of buckets[i]) { if (op < 1) { const o = it.op; it.op = (o ?? 100) * op; drawItem(c, it, f, S.dpr); it.op = o; } else drawItem(c, it, f, S.dpr); }
+      if (S.live && S.live.b === 'erase' && S.live.L === l.id) drawItem(c, S.live, f, S.dpr);
+    });
+    c.restore(); return;
+  }
   while (S.pool.length < L.length) { const cv = document.createElement('canvas'); S.pool.push({ cv, x: cv.getContext('2d') }); }
   const ctxOf = new Map();
   L.forEach((l, i) => {
@@ -1034,7 +1060,7 @@ function drawOver() {
   const f = fNow();
   if (S.live && S.live.b !== 'erase') { clipFrame(c, dpr); drawItem(c, S.live, f, dpr); c.restore(); }
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const acc = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#127a82';
+  const acc = S.acc || (S.acc = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#127a82');
   if (S.sel.size) {
     const b = selBox();
     if (b) {
@@ -1061,6 +1087,12 @@ function loop(t) {
   requestAnimationFrame(loop);
   const dt = Math.min(0.1, (t - lastT) / 1000); lastT = t;
   if (!S.doc || $('#editor').hidden) return;
+  if (pinch && pinch.dirty) { pinch.dirty = false; movePinch(); camSaveSoon(); }
+  if (S.zanim) {
+    const z = S.zanim, u = clamp((t - z.t0) / z.dur, 0, 1), g = 1 - Math.pow(1 - u, 3), target = z.e0 + z.d * g;
+    zoomAt(S.W / 2, S.H / 2, target - z.done); z.done = target;
+    if (u >= 1) { S.zanim = null; camSaveSoon(); }
+  }
   if (S.anim) stepAnim(t);
   else if (S.auto) {
     const before = S.cam.e;
@@ -1430,7 +1462,7 @@ overC.addEventListener('pointermove', e => {
   const p = ptrs.get(e.pointerId);
   const [x, y] = evPos(e);
   if (p) { p.x = x; p.y = y; }
-  if (pinch && p && p.type === 'touch') { movePinch(); return; }
+  if (pinch && p && p.type === 'touch') { pinch.dirty = true; return; }
   const a = S.act; if (!a || a.id !== e.pointerId) return;
   if (a.kind === 'pan') { panBy(x - a.x, y - a.y); a.x = x; a.y = y; camSaveSoon(); return; }
   const evs = (a.kind === 'draw' && e.getCoalescedEvents) ? e.getCoalescedEvents() : null;
@@ -1476,7 +1508,7 @@ overC.addEventListener('wheel', e => {
   const k = e.deltaMode === 1 ? 30 : e.deltaMode === 2 ? 600 : 1;
   if (e.ctrlKey || e.metaKey) zoomAt(x, y, -e.deltaY * k * 0.01);
   else if (e.shiftKey) panBy(-e.deltaY * k, -e.deltaX * k);
-  else zoomAt(x, y, -e.deltaY * k * 0.0025);
+  else zoomAt(x, y, clamp(-e.deltaY * k * 0.0025, -0.5, 0.5));
   camSaveSoon();
 }, { passive: false });
 let spaceDown = false;
@@ -1488,7 +1520,7 @@ addEventListener('keydown', e => {
   else if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
   else if ((e.key === 'Delete' || e.key === 'Backspace') && S.sel.size) selAction('del');
   else if (e.key === 'Escape') { S.sel.clear(); S.dOver = true; closePops(); }
-  else if (!mod) { const m = { h: 'hand', v: 'select', b: 'brush', e: 'eraser', s: 'shape', t: 'text' }[e.key.toLowerCase()]; if (m) setTool(m); if (e.key === '+') zoomAt(S.W / 2, S.H / 2, 1); if (e.key === '-') zoomAt(S.W / 2, S.H / 2, -1); }
+  else if (!mod) { const m = { h: 'hand', v: 'select', b: 'brush', e: 'eraser', s: 'shape', t: 'text' }[e.key.toLowerCase()]; if (m) setTool(m); if (e.key === '+') smoothZoom(1); if (e.key === '-') smoothZoom(-1); }
 });
 addEventListener('keyup', e => { if (e.code === 'Space') spaceDown = false; });
 
@@ -2010,8 +2042,14 @@ $('#pngBtn').onclick = () => {
 $('#backBtn').innerHTML = ic('back'); $('#backBtn').onclick = leaveEditor;
 $('#undoBtn').innerHTML = ic('undo'); $('#undoBtn').onclick = undo;
 $('#redoBtn').innerHTML = ic('redo'); $('#redoBtn').onclick = redo;
-$('#zoomInBtn').innerHTML = ic('zin'); $('#zoomInBtn').onclick = () => { stopAuto(); zoomAt(S.W / 2, S.H / 2, 1); camSaveSoon(); };
-$('#zoomOutBtn').innerHTML = ic('zout'); $('#zoomOutBtn').onclick = () => { stopAuto(); zoomAt(S.W / 2, S.H / 2, -1); camSaveSoon(); };
+function smoothZoom(d) {
+  stopAuto();
+  const z = S.zanim, now = performance.now();
+  const rest = z ? z.e0 + z.d - z.done : 0;
+  S.zanim = { t0: now, dur: 320, e0: 0, d: rest + d, done: 0 };
+}
+$('#zoomInBtn').innerHTML = ic('zin'); $('#zoomInBtn').onclick = () => smoothZoom(1);
+$('#zoomOutBtn').innerHTML = ic('zout'); $('#zoomOutBtn').onclick = () => smoothZoom(-1);
 $('#autoBtn').innerHTML = ic('auto'); $('#autoBtn').onclick = () => { const p = $('#autoPop'), h = p.hidden; closePops(); p.hidden = !h; };
 $('#viewsBtn').innerHTML = ic('views'); $('#viewsBtn').onclick = () => { const v = $('#views'); v.hidden = !v.hidden; $('#viewsBtn').classList.toggle('on', !v.hidden); if (!v.hidden) { renderViews(); $('#layers').hidden = true; $('#layersBtn').classList.remove('on'); } closePops(); };
 $('#layersBtn').innerHTML = ic('layers'); $('#layersBtn').onclick = () => { const v = $('#layers'); v.hidden = !v.hidden; $('#layersBtn').classList.toggle('on', !v.hidden); if (!v.hidden) { renderLayers(); $('#views').hidden = true; $('#viewsBtn').classList.remove('on'); } closePops(); };
