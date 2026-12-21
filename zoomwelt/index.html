@@ -111,7 +111,18 @@ input,textarea,select{font:inherit;color:inherit}
 .seg{display:flex;gap:4px;background:var(--accent-soft);padding:3px;border-radius:12px}
 .seg button{flex:1;padding:8px 6px;border-radius:9px;font-weight:600;font-size:13px}
 .seg button.on{background:var(--ui-solid);box-shadow:0 1px 3px rgba(0,0,0,.15)}
-#colorPop{bottom:calc(env(safe-area-inset-bottom,0px) + 74px);left:50%;transform:translateX(-50%);width:300px}
+#colorPop{bottom:calc(env(safe-area-inset-bottom,0px) + 74px);left:50%;transform:translateX(-50%);width:320px;max-height:calc(100% - 150px);overflow:auto}
+.cp-sv{position:relative;width:100%;height:150px;border-radius:12px;overflow:hidden;touch-action:none;cursor:crosshair}
+.cp-sv canvas,.cp-hue canvas{width:100%;height:100%;display:block}
+.cp-hue{position:relative;width:100%;height:26px;border-radius:13px;overflow:hidden;margin-top:12px;touch-action:none}
+.cp-knob{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.35),0 2px 5px rgba(0,0,0,.3);pointer-events:none}
+.cp-hue .cp-knob{top:50%}
+.cp-row{display:flex;align-items:center;gap:8px;margin:12px 0}
+.cp-row input{flex:1;min-width:0;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--page);font:500 15px var(--f-mono);text-transform:uppercase;-webkit-user-select:text;user-select:text}
+.cp-prev{width:40px;height:40px;border-radius:10px;box-shadow:0 0 0 1px var(--line);flex:none}
+#pickBtn.on{background:var(--accent);color:var(--accent-ink)}
+#pickHint{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 80px);transform:translateX(-50%);z-index:9;background:var(--ink);color:var(--page);padding:10px 16px;border-radius:99px;font-weight:600;font-size:14px;display:flex;gap:10px;align-items:center}
+#pickHint button{color:inherit;text-decoration:underline;font-weight:700}
 .pal{display:grid;grid-template-columns:repeat(8,1fr);gap:8px}
 .pal button{aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 1px var(--line)}
 .pal button.on{box-shadow:0 0 0 2px var(--ui-solid),0 0 0 4px var(--accent)}
@@ -239,7 +250,10 @@ input,textarea,select{font:inherit;color:inherit}
   <div id="colorPop" class="pop" hidden>
     <h3>Farbe</h3>
     <div class="pal" id="pal"></div>
-    <label class="custom">Eigene Farbe <input type="color" id="customColor"></label>
+    <h3 style="margin-top:14px">Eigene Farbe</h3>
+    <div class="cp-sv" id="cpSv"><canvas id="cpSvC" width="300" height="150"></canvas><span class="cp-knob" id="cpSvK"></span></div>
+    <div class="cp-hue" id="cpHue"><canvas id="cpHueC" width="300" height="26"></canvas><span class="cp-knob" id="cpHueK"></span></div>
+    <div class="cp-row"><span class="cp-prev" id="cpPrev"></span><input type="text" id="cpHex" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Farbcode"><button class="ib" id="pickBtn" title="Farbe von der Leinwand aufnehmen"></button></div>
   </div>
 
   <div id="autoPop" class="pop" hidden>
@@ -302,6 +316,7 @@ input,textarea,select{font:inherit;color:inherit}
     <div class="row"><button class="btn primary" id="textOk">Fertig</button><button class="btn ghost" id="textCancel" style="background:var(--ui-solid)">Abbrechen</button></div>
   </div>
   <input type="file" id="imgIn" accept="image/*" multiple hidden>
+  <div id="pickHint" hidden>Tippe auf die Leinwand, um eine Farbe aufzunehmen <button id="pickCancel">Abbrechen</button></div>
   <div id="toast"></div>
 </section>
 
@@ -363,8 +378,9 @@ input,textarea,select{font:inherit;color:inherit}
    1.3.0 Herunterziehen auf dem Startbildschirm sucht nach Updates
    1.4.0 Füllwerkzeug, Pinsel-Auswahl repariert
    1.4.1 Abtauchen: außerhalb der Leinwand wird nichts gezeichnet
-   1.5.0 Ebenen; neue Stifte (perfect-freehand, Bleistift/Kohle/Wachsmalstift mit Papierstruktur, Kuli, Aquarell) */
-const VERSION = '1.5.0';
+   1.5.0 Ebenen; neue Stifte (perfect-freehand, Bleistift/Kohle/Wachsmalstift mit Papierstruktur, Kuli, Aquarell)
+   1.6.0 Lasso-Auswahl, Farbwähler mit Pipette, Füllen auf dem iPad repariert */
+const VERSION = '1.6.0';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const P2 = x => Math.pow(2, x);
@@ -411,6 +427,7 @@ const ICON = {
   up: '<path d="M12 19V5M6 11l6-6 6 6"/>', down: '<path d="M12 5v14M6 13l6 6 6-6"/>',
   merge: '<path d="M7 4v5a5 5 0 0 0 5 5 5 5 0 0 1 5 5v1M17 4v5a5 5 0 0 1-5 5"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  pipette: '<path d="M14.5 4.5l5 5"/><path d="M17 2.5a2.1 2.1 0 0 1 3 3L17.5 8 16 6.5z"/><path d="M15.5 8.5L6 18l-3 1 1-3 9.5-9.5"/>',
   pencil: '<path d="M17 3l4 4L8 20H4v-4z"/><path d="M3 3l18 18" opacity=".0"/>'
 };
 const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
@@ -1028,10 +1045,10 @@ function drawOver() {
     }
   }
   const a = S.act;
-  if (a && a.kind === 'band') {
-    c.fillStyle = 'rgba(18,122,130,.1)'; c.strokeStyle = acc; c.lineWidth = 1;
-    const x = Math.min(a.x0, a.x), y = Math.min(a.y0, a.y), w = Math.abs(a.x - a.x0), h = Math.abs(a.y - a.y0);
-    c.fillRect(x, y, w, h); c.strokeRect(x, y, w, h);
+  if (a && a.kind === 'band' && a.poly.length > 2) {
+    c.fillStyle = 'rgba(18,122,130,.1)'; c.strokeStyle = acc; c.lineWidth = 1.5; c.setLineDash([5, 4]);
+    c.beginPath(); c.moveTo(a.poly[0], a.poly[1]); for (let i = 2; i < a.poly.length; i += 2) c.lineTo(a.poly[i], a.poly[i + 1]); c.closePath();
+    c.fill(); c.stroke(); c.setLineDash([]);
   }
   if (a && (a.kind === 'erase' || (a.kind === 'draw' && S.live && S.live.b === 'erase'))) {
     c.strokeStyle = 'rgba(120,120,120,.9)'; c.lineWidth = 1.2; c.beginPath(); c.arc(a.x, a.y, Math.max(4, S.size / 2), 0, 7); c.stroke();
@@ -1200,8 +1217,8 @@ const Local = {
       t.oncomplete = () => res(); t.onerror = () => rej(t.error);
     });
   },
-  putBlob(id, blob) { return this.tx('blobs', 'readwrite', s => s.put({ id, blob })); },
-  getBlob(id) { return this.tx('blobs', 'readonly', s => s.get(id)).then(r => r && r.blob); },
+  async putBlob(id, blob) { const buf = await blob.arrayBuffer(); return this.tx('blobs', 'readwrite', s => s.put({ id, buf, type: blob.type || 'image/png' })); },
+  getBlob(id) { return this.tx('blobs', 'readonly', s => s.get(id)).then(r => r && (r.blob || (r.buf && new Blob([r.buf], { type: r.type })))); },
   delBlob(id) { return this.tx('blobs', 'readwrite', s => s.delete(id)); }
 };
 
@@ -1304,7 +1321,6 @@ function closePops() { for (const id of ['fly', 'colorPop', 'autoPop', 'morePop'
 function buildDock() {
   const pal = $('#pal'); pal.innerHTML = '';
   for (const col of PALETTE) { const b = document.createElement('button'); b.style.background = col; b.dataset.c = col; b.setAttribute('aria-label', col); b.onclick = () => setColor(col); pal.appendChild(b); }
-  $('#customColor').oninput = e => setColor(e.target.value);
   $('#colorBtn').onclick = () => { const p = $('#colorPop'); const h = p.hidden; closePops(); p.hidden = !h; };
   $('#sizeIn').oninput = e => { S.size = +e.target.value; $('#sizeOut').textContent = S.size; saveSettings(); };
   $('#opIn').oninput = e => { S.opacity = +e.target.value; $('#opOut').textContent = S.opacity + '%'; saveSettings(); };
@@ -1315,13 +1331,71 @@ function buildDock() {
 let recent = [];
 try { recent = JSON.parse(localStorage.getItem('zw.recent') || '[]'); } catch (e) {}
 function setColor(col, init) {
-  S.color = col; $('#colorBtn').style.background = col; $('#customColor').value = /^#[0-9a-f]{6}$/i.test(col) ? col : '#000000';
+  S.color = col; $('#colorBtn').style.background = col; cpSync(col);
   $$('#pal button').forEach(b => b.classList.toggle('on', b.dataset.c === col));
   if (!init) { recent = [col, ...recent.filter(c => c !== col)].slice(0, 5); try { localStorage.setItem('zw.recent', JSON.stringify(recent)); } catch (e) {} saveSettings(); }
   const q = $('#quickColors'); q.innerHTML = '';
   const list = (recent.length ? recent : ['#1d2433', '#e5484d', '#0090ff', '#46a758', '#ffc53d']).slice(0, 5);
   for (const c of list) { const b = document.createElement('button'); b.style.background = c; b.className = c === col ? 'on' : ''; b.setAttribute('aria-label', c); b.onclick = () => setColor(c); q.appendChild(b); }
   if (!$('#fly').hidden && S.tool === 'brush') openFly_('brush');
+}
+
+/* ---------------- Farbwähler ---------------- */
+const CP = { h: 0, s: 0, v: 0 };
+function hsv2hex(h, s, v) {
+  const f = n => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); };
+  return '#' + [f(5), f(3), f(1)].map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join('');
+}
+function hex2hsv(hex) {
+  const n = parseInt(hex.slice(1), 16), r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  let h = 0;
+  if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return { h: (h * 60 + 360) % 360, s: mx ? d / mx : 0, v: mx };
+}
+function cpDraw() {
+  const c = $('#cpSvC').getContext('2d'), W = 300, H = 150;
+  c.fillStyle = hsv2hex(CP.h, 1, 1); c.fillRect(0, 0, W, H);
+  let g = c.createLinearGradient(0, 0, W, 0); g.addColorStop(0, '#fff'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, '#000'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  $('#cpSvK').style.left = CP.s * 100 + '%'; $('#cpSvK').style.top = (1 - CP.v) * 100 + '%';
+  $('#cpSvK').style.background = hsv2hex(CP.h, CP.s, CP.v);
+  $('#cpHueK').style.left = CP.h / 360 * 100 + '%'; $('#cpHueK').style.background = hsv2hex(CP.h, 1, 1);
+}
+function cpSync(col) {
+  if (!/^#[0-9a-f]{6}$/i.test(col)) return;
+  const h = hex2hsv(col); if (h.s > 0.01 && h.v > 0.01) CP.h = h.h; CP.s = h.s; CP.v = h.v;
+  if (document.activeElement !== $('#cpHex')) $('#cpHex').value = col.toUpperCase();
+  $('#cpPrev').style.background = col; cpDraw();
+}
+(function () {
+  const hc = $('#cpHueC').getContext('2d'), g = hc.createLinearGradient(0, 0, 300, 0);
+  for (let i = 0; i <= 6; i++) g.addColorStop(i / 6, hsv2hex(i * 60 % 360, 1, 1));
+  hc.fillStyle = g; hc.fillRect(0, 0, 300, 26);
+  const drag = (el, fn) => {
+    const go = e => { const r = el.getBoundingClientRect(); fn(clamp((e.clientX - r.left) / r.width, 0, 1), clamp((e.clientY - r.top) / r.height, 0, 1)); };
+    el.addEventListener('pointerdown', e => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (er) {} el._d = true; go(e); });
+    el.addEventListener('pointermove', e => { if (el._d) go(e); });
+    const up = () => { if (el._d) { el._d = false; setColor(S.color); } };
+    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  };
+  const live = () => { const col = hsv2hex(CP.h, CP.s, CP.v); S.color = col; $('#colorBtn').style.background = col; $('#cpPrev').style.background = col; $('#cpHex').value = col.toUpperCase(); cpDraw(); };
+  drag($('#cpSv'), (x, y) => { CP.s = x; CP.v = 1 - y; live(); });
+  drag($('#cpHue'), x => { CP.h = x * 359.9; live(); });
+  $('#cpHex').addEventListener('input', e => { let v = e.target.value.trim(); if (v[0] !== '#') v = '#' + v; if (/^#[0-9a-f]{6}$/i.test(v)) setColor(v.toLowerCase()); });
+  $('#cpHex').addEventListener('blur', () => { $('#cpHex').value = S.color.toUpperCase(); });
+  $('#pickBtn').innerHTML = ic('pipette');
+  $('#pickBtn').onclick = () => { S.pick = true; closePops(); $('#pickHint').hidden = false; };
+  $('#pickCancel').onclick = () => { S.pick = false; $('#pickHint').hidden = true; };
+})();
+function pickAt(x, y) {
+  S.pick = false; $('#pickHint').hidden = true;
+  drawBg(); drawMain();
+  const px = Math.floor(x * S.dpr), py = Math.floor(y * S.dpr);
+  const m = mainX.getImageData(px, py, 1, 1).data, b = bgX.getImageData(px, py, 1, 1).data, a = m[3] / 255;
+  const mix = i => Math.round(m[i] * a + b[i] * (1 - a));
+  const col = '#' + [mix(0), mix(1), mix(2)].map(v => v.toString(16).padStart(2, '0')).join('');
+  setColor(col); toast('Farbe ' + col.toUpperCase() + ' aufgenommen');
 }
 
 /* ---------------- Eingabe ---------------- */
@@ -1345,10 +1419,11 @@ overC.addEventListener('pointerdown', e => {
       startPinch(); return;
     }
     if (pinch) return;
-    if (S.pencilOnly || S.tool === 'hand') { S.act = { kind: 'pan', id: e.pointerId, x, y, type: 'touch' }; return; }
+    if (S.pencilOnly || S.tool === 'hand') { S.act = { kind: 'pan', id: e.pointerId, x, y, type: 'touch', x0: x, y0: y, t0: performance.now() }; return; }
   }
   if (e.pointerType === 'mouse' && (e.button === 1 || e.button === 2 || spaceDown)) { S.act = { kind: 'pan', id: e.pointerId, x, y, type: 'mouse' }; return; }
   if (S.act) return;
+  if (S.pick) { pickAt(x, y); return; }
   startAct(e, x, y);
 });
 overC.addEventListener('pointermove', e => {
@@ -1370,6 +1445,10 @@ function endPointer(e, cancel) {
     return;
   }
   const a = S.act; if (!a || a.id !== e.pointerId) return;
+  if (!cancel && a.kind === 'pan' && a.type === 'touch' && (S.tool === 'fill' || S.pick) && a.x0 !== undefined) {
+    const [ex, ey] = evPos(e);
+    if (Math.hypot(ex - a.x0, ey - a.y0) < 10 && performance.now() - a.t0 < 400) { if (S.pick) pickAt(ex, ey); else if (inFrame(ex, ey)) fillAt(ex, ey); }
+  }
   if (cancel) cancelAct(); else endAct(a, ...evPos(e));
   S.act = null; S.dOver = true;
 }
@@ -1461,7 +1540,7 @@ function startAct(e, x, y) {
     } else {
       const hit = hitAt(x, y, 10);
       if (hit) { S.sel = new Set([hit.id]); S.act = { kind: 'move', id, type, x0: x, y0: y, x, y, orig: selOrig() }; }
-      else { S.sel.clear(); S.act = { kind: 'band', id, type, x0: x, y0: y, x, y }; }
+      else { S.sel.clear(); S.act = { kind: 'band', id, type, x0: x, y0: y, x, y, poly: [x, y] }; }
     }
     S.dOver = true;
   }
@@ -1496,7 +1575,7 @@ function moveAct(a, x, y, e) {
     const fac = Math.max(0.01, d1 / d0), [pvx, pvy] = s2r(a.px, a.py);
     for (const o of a.orig) { const it = S.byId.get(o.id); if (!it) continue; it.rx = pvx + (o.rx - pvx) * fac; it.ry = pvy + (o.ry - pvy) * fac; it.s = o.s - Math.log2(fac); }
     a.moved = true; S.dMain = S.dOver = true;
-  } else if (a.kind === 'band') S.dOver = true;
+  } else if (a.kind === 'band') { const n = a.poly.length; if (Math.hypot(x - a.poly[n - 2], y - a.poly[n - 1]) > 3) a.poly.push(x, y); S.dOver = true; }
 }
 function endAct(a, x, y) {
   if (a.kind === 'draw') {
@@ -1519,9 +1598,22 @@ function endAct(a, x, y) {
       commit({ type: 'mod', before, after });
     } else if (a.tapText) openTextEd(null, null, a.tapText);
   } else if (a.kind === 'band') {
-    const x0 = Math.min(a.x0, x), x1 = Math.max(a.x0, x), y0 = Math.min(a.y0, y), y1 = Math.max(a.y0, y), f = fNow();
     S.sel.clear();
-    if (x1 - x0 > 4 || y1 - y0 > 4) for (const it of S.items) { const b = screenBox(it, f); if (!b) continue; const cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2; if (cx > x0 && cx < x1 && cy > y0 && cy < y1 && b[2] - b[0] > 1 && editable(it)) S.sel.add(it.id); }
+    const poly = a.poly, f = fNow();
+    let bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
+    for (let i = 0; i < poly.length; i += 2) { bx0 = Math.min(bx0, poly[i]); bx1 = Math.max(bx1, poly[i]); by0 = Math.min(by0, poly[i + 1]); by1 = Math.max(by1, poly[i + 1]); }
+    if (poly.length >= 6 && (bx1 - bx0 > 6 || by1 - by0 > 6)) for (const it of S.items) {
+      if (!editable(it)) continue;
+      const b = screenBox(it, f); if (!b || b[2] - b[0] < 1) continue;
+      if (b[2] < bx0 || b[0] > bx1 || b[3] < by0 || b[1] > by1) continue;
+      let inside;
+      if (it.t === 'stroke') {
+        const pts = it.pts, n = pts.length / 3, step = Math.max(1, Math.floor(n / 40)); let hit = 0, tot = 0;
+        for (let i = 0; i < n; i += step) { tot++; if (inPoly(poly, b[4] + pts[i * 3] * b[6], b[5] + pts[i * 3 + 1] * b[6])) hit++; }
+        inside = hit >= tot * 0.5;
+      } else inside = inPoly(poly, (b[0] + b[2]) / 2, (b[1] + b[3]) / 2);
+      if (inside) S.sel.add(it.id);
+    }
   }
   S.dOver = true;
 }
@@ -1531,6 +1623,14 @@ function cancelAct() {
   else if (a.kind === 'erase' && a.removed.length) commit({ type: 'del', items: a.removed });
   else if (a.kind === 'move' || a.kind === 'scale') for (const o of a.orig) { const it = S.byId.get(o.id); if (it) { it.rx = o.rx; it.ry = o.ry; it.s = o.s; } }
   S.act = null; S.dMain = S.dOver = true;
+}
+function inPoly(p, x, y) {
+  let c = false;
+  for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) {
+    const xi = p[i], yi = p[i + 1], xj = p[j], yj = p[j + 1];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c;
+  }
+  return c;
 }
 function selOrig() { return [...S.sel].map(id => S.byId.get(id)).filter(Boolean).map(it => ({ id: it.id, rx: it.rx, ry: it.ry, s: it.s, ser: ser(it) })); }
 const hitCtx = document.createElement('canvas').getContext('2d');
@@ -1677,11 +1777,17 @@ async function importImages(files) {
 
 /* ---------------- Füllen ---------------- */
 async function fillAt(sx, sy) {
+  if (S.filling) return; S.filling = true;
+  try { await fillAt_(sx, sy); } catch (e) { toast('Füllen ging nicht: ' + (e && e.message || e)); }
+  S.filling = false;
+}
+async function fillAt_(sx, sy) {
   if (sx < 0 || sy < 0 || sx >= S.W || sy >= S.H) return;
-  const q = Math.min(S.dpr * 1.5, 4096 / Math.max(S.W, S.H));
+  const q = Math.min(S.dpr, Math.sqrt(4.5e6 / (S.W * S.H)));
   const w = Math.round(S.W * q), h = Math.round(S.H * q);
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
   const c = cv.getContext('2d', { willReadFrequently: true });
+  if (!c) throw new Error('kein Speicher für die Zeichenfläche');
   const f = fNow(); for (const it of S.items) if (layerOf(it).vis) drawItem(c, it, f, q);
   const fr = frameRect();
   if (fr) { c.setTransform(q, 0, 0, q, 0, 0); c.fillStyle = 'rgb(1,2,3)'; c.beginPath(); c.rect(-10, -10, S.W + 20, S.H + 20); c.rect(fr[0], fr[1], fr[2] - fr[0], fr[3] - fr[1]); c.fill('evenodd'); }
@@ -1726,9 +1832,9 @@ async function fillAt(sx, sy) {
   for (let p = 0; p < bw * bh; p++) if (m[p]) { od[p * 4] = cr; od[p * 4 + 1] = cg; od[p * 4 + 2] = cb; od[p * 4 + 3] = 255; }
   oc.putImageData(img, 0, 0);
   const blob = await new Promise(r => out.toBlob(r, 'image/png'));
-  if (!blob) return;
+  if (!blob) throw new Error('Bild konnte nicht erzeugt werden');
   const lid = 'fill_' + newId();
-  try { await Local.putBlob(lid, blob); } catch (e) { toast('Füllen fehlgeschlagen – Speicher voll?'); return; }
+  await Local.putBlob(lid, blob);
   const im = new Image(); im.onload = () => { S.dMain = true; }; im.src = URL.createObjectURL(blob); IMG.set(lid, im);
   const [rx, ry] = s2r(minX / q, minY / q);
   const it = newItem('img', rx, ry, { lid, w: r2(bw / q), h: r2(bh / q), fillCol: S.color });
