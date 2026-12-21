@@ -235,7 +235,8 @@ input,textarea,select{font:inherit;color:inherit}
     <button class="mi" id="homeBtn"></button>
     <button class="mi" id="pngBtn"></button>
     <button class="mi" id="renameBtn"></button>
-    <button class="mi" id="pencilOnly"></button>
+    <h3 style="margin-top:12px">Einstellungen</h3>
+    <div class="tog" style="padding:4px"><span>Nur mit Stift zeichnen<br><small style="font-weight:500;color:var(--ink-2)">Finger verschieben und zoomen nur</small></span><button class="switch" id="pencilOnly" role="switch" aria-label="Nur mit Stift zeichnen"></button></div>
   </div>
 
   <div id="views" class="pop" hidden>
@@ -1127,7 +1128,7 @@ overC.addEventListener('pointerdown', e => {
       startPinch(); return;
     }
     if (pinch) return;
-    if ((S.pencilOnly || S.penSeen) && S.tool !== 'select' || S.tool === 'hand') { S.act = { kind: 'pan', id: e.pointerId, x, y, type: 'touch' }; return; }
+    if (S.pencilOnly || S.tool === 'hand') { S.act = { kind: 'pan', id: e.pointerId, x, y, type: 'touch' }; return; }
   }
   if (e.pointerType === 'mouse' && (e.button === 1 || e.button === 2 || spaceDown)) { S.act = { kind: 'pan', id: e.pointerId, x, y, type: 'mouse' }; return; }
   if (S.act) return;
@@ -1581,13 +1582,13 @@ function renderMore() {
   const d = S.doc, bl = $('#bgList'); bl.innerHTML = '';
   for (const k in BGS) { const b = document.createElement('button'); b.style.background = BGS[k].c; b.title = BGS[k].n; b.className = d.bg === k ? 'on' : ''; b.onclick = () => { d.bg = k; S.dBg = true; changed(); renderMore(); }; bl.appendChild(b); }
   $$('#gridSeg button').forEach(b => { b.classList.toggle('on', b.dataset.g === d.grid); b.onclick = () => { d.grid = b.dataset.g; S.dBg = true; changed(); renderMore(); }; });
-  $('#pencilOnly').innerHTML = ic('pencil') + (S.pencilOnly ? 'Finger zeichnen nicht (an)' : 'Nur mit Stift zeichnen (aus)');
+  $('#pencilOnly').classList.toggle('on', S.pencilOnly); $('#pencilOnly').setAttribute('aria-checked', S.pencilOnly);
 }
 $('#homeBtn').innerHTML = ic('home') + 'Zum Startpunkt';
 $('#pngBtn').innerHTML = ic('download') + 'Als Bild speichern (PNG)';
 $('#renameBtn').innerHTML = ic('edit') + 'Leinwand umbenennen';
 $('#homeBtn').onclick = () => { closePops(); goHome(); };
-$('#pencilOnly').onclick = () => { S.pencilOnly = !S.pencilOnly; saveSettings(); renderMore(); toast(S.pencilOnly ? 'Finger verschieben und zoomen nur noch' : 'Finger zeichnen wieder (bis ein Stift benutzt wird)'); if (!S.pencilOnly) S.penSeen = false; };
+$('#pencilOnly').onclick = () => { S.pencilOnly = !S.pencilOnly; saveSettings(); renderMore(); toast(S.pencilOnly ? 'Nur noch der Stift zeichnet' : 'Finger zeichnen wieder'); };
 $('#renameBtn').onclick = async () => {
   closePops();
   const v = await ask('Leinwand umbenennen', `<label class="f">Name <input type="text" maxlength="60" value="${esc(S.doc.name)}"></label>`, 'Speichern');
