@@ -389,8 +389,9 @@ input,textarea,select{font:inherit;color:inherit}
    1.7.1 Text-Werkzeug: vorhandenen Text ziehen verschiebt ihn
    1.7.2 Kein Ruckeln bei sehr starker Vergrößerung (nur der sichtbare Teil großer Striche/Füllungen wird aufgebaut)
    1.7.3 Schneller bei starker Vergrößerung: Papierstruktur in einem Durchgang, Neon-Leuchten begrenzt, nur sichtbarer Text; „Ruckeln untersuchen“ im Menü
-   1.7.4 Flüssiges Zoomen auch bei aufwendigen Bildern (während der Bewegung Schnappschuss, danach scharf) */
-const VERSION = '1.7.4';
+   1.7.4 Flüssiges Zoomen auch bei aufwendigen Bildern (während der Bewegung Schnappschuss, danach scharf)
+   1.7.5 Große Formen bei starker Vergrößerung zugeschnitten; Messung startet bei starkem Ruckeln automatisch */
+const VERSION = '1.7.5';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const P2 = x => Math.pow(2, x);
@@ -657,7 +658,7 @@ function clipPoly(p, r) {
 }
 /* Starke Vergrößerung: Path2D speichert nur Float32, Kanten würden treppig. Dann wird die Geometrie
    relativ zu einem Punkt (OX,OY) nahe der Bildschirmmitte aufgebaut (eigener Cache je Versatz OTAG). */
-let OX = 0, OY = 0, OTAG = '', CR = null, VR = null; // CR: Rechteck (lokal), außerhalb dessen nichts aufgebaut wird
+let OX = 0, OY = 0, OTAG = '', CR = null, VR = null, DS = 1; // CR: Rechteck (lokal), außerhalb dessen nichts aufgebaut wird
 function geoAbs(it, key, fn) { if (!it._g) it._g = {}; return it._g[key] || (it._g[key] = fn()); }
 function geo(it, key, fn) {
   if (!OTAG) return geoAbs(it, key, fn);
@@ -840,7 +841,30 @@ const SHAPES = {
   hex: { n: 'Sechseck', ic: '<path d="M7 3.5h10l5 8.5-5 8.5H7L2 12z"/>' },
   heart: { n: 'Herz', ic: '<path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.5A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/>' }
 };
+function shapePoly(it) {
+  // geschlossene Form als Punktliste (flach, lokal); Kurven fein genug für die aktuelle Vergrößerung DS
+  const w = it.sw, h = it.sh, k = it.k, a = [];
+  const R = Math.max(Math.abs(w), Math.abs(h)) / 2 * DS, N = clamp(Math.ceil(2 * Math.PI * Math.sqrt(R / 2)), 64, 60000);
+  if (k === 'rect') a.push(0, 0, w, 0, w, h, 0, h);
+  else if (k === 'ellipse') for (let i = 0; i < N; i++) { const t = i / N * Math.PI * 2; a.push(w / 2 + Math.cos(t) * w / 2, h / 2 + Math.sin(t) * h / 2); }
+  else if (k === 'tri') a.push(w / 2, 0, w, h, 0, h);
+  else if (k === 'diamond') a.push(w / 2, 0, w, h / 2, w / 2, h, 0, h / 2);
+  else if (k === 'star' || k === 'hex') {
+    const M = k === 'star' ? 10 : 6;
+    for (let i = 0; i < M; i++) { const ang = (k === 'star' ? -Math.PI / 2 : 0) + i * Math.PI * 2 / M, r = k === 'star' && i % 2 ? 0.42 : 1; a.push(w / 2 + Math.cos(ang) * w / 2 * r, h / 2 + Math.sin(ang) * h / 2 * r); }
+  } else if (k === 'heart') {
+    const cub = (p0, p1, p2, p3) => { for (let i = 0; i < N / 2; i++) { const t = i / (N / 2), u = 1 - t; a.push(u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0], u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1]); } };
+    cub([w / 2, h], [-w * 0.15, h * 0.55], [w * 0.05, -h * 0.12], [w / 2, h * 0.22]);
+    cub([w / 2, h * 0.22], [w * 0.95, -h * 0.12], [w * 1.15, h * 0.55], [w / 2, h]);
+  } else return null;
+  return a;
+}
 function shapePath(it) {
+  if (CR && it.k !== 'line' && it.k !== 'arrow') {
+    const pad = it.w * 2, r = [CR[0] - pad, CR[1] - pad, CR[2] + pad, CR[3] + pad], a = clipPoly(shapePoly(it) || [], r), q = new Path2D();
+    if (a.length >= 6) { q.moveTo(a[0] - OX, a[1] - OY); for (let i = 2; i < a.length; i += 2) q.lineTo(a[i] - OX, a[i + 1] - OY); q.closePath(); }
+    return q;
+  }
   const p = new Path2D(), w = it.sw, h = it.sh, k = it.k, ox = OX, oy = OY;
   const poly = a => { p.moveTo(a[0][0] - ox, a[0][1] - oy); for (let i = 1; i < a.length; i++) p.lineTo(a[i][0] - ox, a[i][1] - oy); p.closePath(); };
   if (k === 'line' || k === 'arrow') { p.moveTo(-ox, -oy); p.lineTo(w - ox, h - oy); }
@@ -991,7 +1015,7 @@ function drawItem(c, it, f, dpr) {
     const g = P2(Math.ceil(Math.log2(Math.max(S.W, S.H) / k)));
     OX = Math.round((S.W / 2 - b[4]) / k / g) * g; OY = Math.round((S.H / 2 - b[5]) / k / g) * g; OTAG = g + ':' + OX + ':' + OY;
     CR = [OX - 2 * g, OY - 2 * g, OX + 2 * g, OY + 2 * g];
-    const m = 40 / k; VR = [-b[4] / k - m, -b[5] / k - m, (S.W - b[4]) / k + m, (S.H - b[5]) / k + m];
+    DS = s; const m = 40 / k; VR = [-b[4] / k - m, -b[5] / k - m, (S.W - b[4]) / k + m, (S.H - b[5]) / k + m];
   }
   c.save();
   c.setTransform(s, 0, 0, s, dpr * (b[4] + OX * k), dpr * (b[5] + OY * k));
@@ -1273,8 +1297,11 @@ function snapShow() {
 let lastT = performance.now(), fullAt = 0;
 function loop(t) {
   requestAnimationFrame(loop);
-  const dt = Math.min(0.1, (t - lastT) / 1000); lastT = t;
+  const gap = t - lastT, dt = Math.min(0.1, gap / 1000); lastT = t;
   if (!S.doc || $('#editor').hidden) return;
+  // drei sehr langsame Bilder hintereinander: einmal pro Sitzung automatisch messen
+  S.slowN = gap > 400 ? (S.slowN || 0) + 1 : 0; if (gap > 400) S.lastGap = gap;
+  if (S.slowN >= 3 && !S.perfAuto && $('#askDlg').hidden) { S.perfAuto = true; S.slowN = 0; runPerf(true); }
   if (pinch && pinch.dirty) { pinch.dirty = false; movePinch(); camSaveSoon(); }
   if (S.zanim) {
     const z = S.zanim, u = clamp((t - z.t0) / z.dur, 0, 1), g = 1 - Math.pow(1 - u, 3), target = z.e0 + z.d * g;
@@ -1292,7 +1319,7 @@ function loop(t) {
   if (fullAt) { SNAP.ms = SNAP.ms ? SNAP.ms * 0.5 + (t - fullAt) * 0.5 : t - fullAt; fullAt = 0; }
   if (S.dCam) {
     S.dCam = false;
-    const busy = S.live || (S.act && S.act.kind !== 'band');
+    const busy = S.live || (S.act && S.act.kind !== 'band' && S.act.kind !== 'pan');
     if (!S.dMain && !busy && SNAP.ms > 45 && snapShow()) S.sharp = true; else S.dMain = true;
   }
   if (S.sharp && !S.dMain && t - S.camT > 140) S.dMain = true;
@@ -2239,8 +2266,8 @@ $('#pngBtn').innerHTML = ic('download') + 'Als Bild speichern (PNG)';
 $('#renameBtn').innerHTML = ic('edit') + 'Leinwand umbenennen';
 $('#homeBtn').onclick = () => { closePops(); goHome(); };
 $('#perfBtn').innerHTML = ic('auto') + 'Ruckeln untersuchen';
-$('#perfBtn').onclick = () => {
-  closePops();
+$('#perfBtn').onclick = () => { closePops(); runPerf(false); };
+function runPerf(auto) {
   // jedes Objekt einzeln zeichnen und auf das Ende warten (getImageData), Zeiten je Art sammeln
   const cv = document.createElement('canvas'); cv.width = mainC.width; cv.height = mainC.height;
   const c = cv.getContext('2d'), flush = x => x.getImageData(0, 0, 1, 1), f = fNow(), g = {};
@@ -2257,8 +2284,9 @@ $('#perfBtn').onclick = () => {
   ask('Ruckeln untersuchen', `<p style="margin:0 0 8px">Version ${VERSION} · Zoom ${esc($('#zoomLbl').textContent)} · ${S.items.length} Objekte</p>
     <p style="margin:0 0 8px">Ein Bild zeichnen: <b>${tMain.toFixed(0)} ms</b> (Hintergrund ${tBg.toFixed(0)} ms)</p>
     <table style="width:100%;border-collapse:collapse;font:500 14px var(--f-mono)">${rows || '<tr><td>Nichts sichtbar</td></tr>'}</table>
-    <p style="margin:10px 0 0;color:var(--ink-2);font-size:13px">Mach davon ein Bildschirmfoto und schick es mir.</p>`, 'OK');
-};
+    <p style="margin:0 0 8px;color:var(--ink-2);font-size:13px">Bildschirm ${S.W}×${S.H} · Pixeldichte ${S.dpr} · letzter Bildabstand ${Math.round(S.lastGap || 0)} ms</p>
+    <p style="margin:10px 0 0;color:var(--ink-2);font-size:13px">${auto ? 'Diese Messung kam automatisch, weil es stark geruckelt hat. ' : ''}Schreib mir die Zahlen ab oder mach ein Bildschirmfoto von diesem Fenster.</p>`, 'OK');
+}
 $('#pencilOnly').onclick = () => { S.pencilOnly = !S.pencilOnly; saveSettings(); renderMore(); toast(S.pencilOnly ? 'Nur noch der Stift zeichnet' : 'Finger zeichnen wieder'); };
 $('#renameBtn').onclick = async () => {
   closePops();
