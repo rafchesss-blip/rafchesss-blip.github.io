@@ -97,8 +97,8 @@ input,textarea,select{font:inherit;color:inherit}
 
 .pop{position:absolute;z-index:8;background:var(--ui);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:12px}
 .pop h3{font:600 11px var(--f-ui);letter-spacing:.09em;text-transform:uppercase;color:var(--ink-2);margin:2px 2px 8px}
-#fly{left:calc(env(safe-area-inset-left,0px) + 76px);top:50%;transform:translateY(-50%);width:300px;max-height:calc(100% - 140px);overflow:auto}
-.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+#fly{left:calc(env(safe-area-inset-left,0px) + 76px);top:50%;transform:translateY(-50%);width:min(360px,calc(100vw - 96px));max-height:calc(100% - 140px);overflow:auto}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .tile{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px 8px;border-radius:12px;border:1.5px solid var(--line);background:var(--ui-solid);font-size:12.5px;font-weight:600;min-width:0}
 .tile canvas{width:100%;max-width:124px;height:44px;display:block}
 .tile.on{border-color:var(--accent);background:var(--accent-soft)}
@@ -140,6 +140,20 @@ input,textarea,select{font:inherit;color:inherit}
 .vbtns .btn{padding:9px 12px;font-size:14px}
 
 #selbar{z-index:6;padding:4px}
+#layers{top:calc(env(safe-area-inset-top,0px) + 70px);right:10px;width:310px;max-height:calc(100% - 160px);overflow:auto;display:flex;flex-direction:column;gap:10px}
+.llist{display:flex;flex-direction:column;gap:6px}
+.lrow{display:flex;align-items:center;gap:4px;padding:3px;border-radius:12px;border:1.5px solid var(--line);background:var(--ui-solid)}
+.lrow.on{border-color:var(--accent);background:var(--accent-soft)}
+.lrow.off .ln{opacity:.45}
+.lrow .ln{flex:1;min-width:0;text-align:left;padding:8px 6px;font-weight:600;display:flex;flex-direction:column;line-height:1.2}
+.lrow .ln span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lrow .ln small{font-weight:500;font-size:11.5px;color:var(--ink-2)}
+.lrow .x{width:38px;height:38px;border-radius:9px;display:grid;place-items:center;color:var(--ink-2);flex:none}
+.lrow .x.act{color:var(--ink)}
+.lacts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.lacts button{padding:9px 4px;border-radius:10px;border:1px solid var(--line);background:var(--ui-solid);font-weight:600;font-size:12.5px;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center}
+.lacts button.warn{background:var(--danger);color:#fff;border-color:var(--danger)}
+.lacts button:disabled{opacity:.35}
 #selbar .ib{width:42px;height:42px}
 #textEd{position:absolute;z-index:7;display:flex;flex-direction:column;gap:6px}
 #textIn{min-width:160px;min-height:1.4em;padding:2px 4px;border:1.5px dashed var(--accent);border-radius:6px;background:rgba(255,255,255,.08);resize:none;overflow:hidden;line-height:1.25;outline:none;white-space:pre;-webkit-user-select:text;user-select:text}
@@ -206,6 +220,7 @@ input,textarea,select{font:inherit;color:inherit}
     <div class="bar">
       <button class="ib" id="undoBtn" title="Rückgängig"></button>
       <button class="ib" id="redoBtn" title="Wiederholen"></button>
+      <button class="ib" id="layersBtn" title="Ebenen"></button>
       <button class="ib" id="viewsBtn" title="Ansichten"></button>
       <button class="ib" id="moreBtn" title="Mehr"></button>
     </div>
@@ -248,6 +263,12 @@ input,textarea,select{font:inherit;color:inherit}
     <div class="tog" style="padding:4px"><span>Nur mit Stift zeichnen<br><small style="font-weight:500;color:var(--ink-2)">Finger verschieben und zoomen nur</small></span><button class="switch" id="pencilOnly" role="switch" aria-label="Nur mit Stift zeichnen"></button></div>
   </div>
 
+  <div id="layers" class="pop" hidden>
+    <div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">Ebenen</h3><button class="btn primary" id="layerAdd" style="padding:8px 12px;font-size:14px"></button></div>
+    <div class="llist" id="layerList"></div>
+    <label class="sl">Deckkraft <input type="range" id="layerOp" min="0" max="100"><output id="layerOpOut"></output></label>
+    <div class="lacts" id="layerActs"></div>
+  </div>
   <div id="views" class="pop" hidden>
     <div>
       <h3>Zuletzt gezeichnet</h3>
@@ -273,6 +294,7 @@ input,textarea,select{font:inherit;color:inherit}
     <button class="ib" data-s="front" title="Nach vorne"></button>
     <button class="ib" data-s="back" title="Nach hinten"></button>
     <button class="ib" data-s="color" title="Aktuelle Farbe anwenden"></button>
+    <button class="ib" data-s="layer" title="Auf die aktive Ebene verschieben"></button>
   </div>
 
   <div id="textEd" hidden>
@@ -340,8 +362,9 @@ input,textarea,select{font:inherit;color:inherit}
    1.0.0 erste Version · 1.1.0 Einstellung „Nur mit Stift zeichnen“ · 1.2.0 Abtauchen: weiter herauszoomen, Versionsanzeige
    1.3.0 Herunterziehen auf dem Startbildschirm sucht nach Updates
    1.4.0 Füllwerkzeug, Pinsel-Auswahl repariert
-   1.4.1 Abtauchen: außerhalb der Leinwand wird nichts gezeichnet */
-const VERSION = '1.4.1';
+   1.4.1 Abtauchen: außerhalb der Leinwand wird nichts gezeichnet
+   1.5.0 Ebenen; neue Stifte (perfect-freehand, Bleistift/Kohle/Wachsmalstift mit Papierstruktur, Kuli, Aquarell) */
+const VERSION = '1.5.0';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const P2 = x => Math.pow(2, x);
@@ -380,6 +403,14 @@ const ICON = {
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
   play: '<path d="M7 4l13 8-13 8z"/>',
   fill: '<path d="M5 11l7-7 8 8-7 7a2 2 0 0 1-2.8 0L5 13.8a2 2 0 0 1 0-2.8z"/><path d="M5 12h15"/><path d="M20.5 16s1.5 2 1.5 3a1.5 1.5 0 0 1-3 0c0-1 1.5-3 1.5-3z"/>',
+  layers: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
+  eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  eyeoff: '<path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3 3.9M6.6 6.6A16.6 16.6 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 4.4-1"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  unlock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/>',
+  up: '<path d="M12 19V5M6 11l6-6 6 6"/>', down: '<path d="M12 5v14M6 13l6 6 6-6"/>',
+  merge: '<path d="M7 4v5a5 5 0 0 0 5 5 5 5 0 0 1 5 5v1M17 4v5a5 5 0 0 1-5 5"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
   pencil: '<path d="M17 3l4 4L8 20H4v-4z"/><path d="M3 3l18 18" opacity=".0"/>'
 };
 const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
@@ -564,29 +595,85 @@ function smoothPath(pts) {
 }
 function geo(it, key, fn) { if (!it._g) it._g = {}; return it._g[key] || (it._g[key] = fn()); }
 function lineStroke(c, it, w, cap) { c.lineWidth = w; c.lineCap = cap || 'round'; c.lineJoin = 'round'; c.strokeStyle = it.col; c.stroke(geo(it, 'sp', () => smoothPath(it.pts))); }
+/* perfect-freehand 1.2.2 – MIT License, Copyright (c) 2021 Stephen Ruiz Ltd (github.com/steveruizok/perfect-freehand) */
+const PF = (() => { function $(e,t,u,x=h=>h){return e*x(.5-t*(.5-u))}function se(e){return[-e[0],-e[1]]}function l(e,t){return[e[0]+t[0],e[1]+t[1]]}function a(e,t){return[e[0]-t[0],e[1]-t[1]]}function b(e,t){return[e[0]*t,e[1]*t]}function he(e,t){return[e[0]/t,e[1]/t]}function R(e){return[e[1],-e[0]]}function B(e,t){return e[0]*t[0]+e[1]*t[1]}function ue(e,t){return e[0]===t[0]&&e[1]===t[1]}function ge(e){return Math.hypot(e[0],e[1])}function de(e){return e[0]*e[0]+e[1]*e[1]}function A(e,t){return de(a(e,t))}function G(e){return he(e,ge(e))}function ie(e,t){return Math.hypot(e[1]-t[1],e[0]-t[0])}function L(e,t,u){let x=Math.sin(u),h=Math.cos(u),y=e[0]-t[0],n=e[1]-t[1],f=y*h-n*x,d=y*x+n*h;return[f+t[0],d+t[1]]}function K(e,t,u){return l(e,b(a(t,e),u))}function ee(e,t,u){return l(e,b(t,u))}var{min:C,PI:xe}=Math,pe=.275,V=xe+1e-4;function ce(e,t={}){let{size:u=16,smoothing:x=.5,thinning:h=.5,simulatePressure:y=!0,easing:n=r=>r,start:f={},end:d={},last:D=!1}=t,{cap:S=!0,easing:j=r=>r*(2-r)}=f,{cap:q=!0,easing:c=r=>--r*r*r+1}=d;if(e.length===0||u<=0)return[];let p=e[e.length-1].runningLength,g=f.taper===!1?0:f.taper===!0?Math.max(u,p):f.taper,T=d.taper===!1?0:d.taper===!0?Math.max(u,p):d.taper,te=Math.pow(u*x,2),_=[],M=[],H=e.slice(0,10).reduce((r,i)=>{let o=i.pressure;if(y){let s=C(1,i.distance/u),W=C(1,1-s);o=C(1,r+(W-r)*(s*pe))}return(r+o)/2},e[0].pressure),m=$(u,h,e[e.length-1].pressure,n),U,X=e[0].vector,z=e[0].point,F=z,O=z,E=F,J=!1;for(let r=0;r<e.length;r++){let{pressure:i}=e[r],{point:o,vector:s,distance:W,runningLength:I}=e[r];if(r<e.length-1&&p-I<3)continue;if(h){if(y){let v=C(1,W/u),Z=C(1,1-v);i=C(1,H+(Z-H)*(v*pe))}m=$(u,h,i,n)}else m=u/2;U===void 0&&(U=m);let le=I<g?j(I/g):1,fe=p-I<T?c((p-I)/T):1;m=Math.max(.01,m*Math.min(le,fe));let re=(r<e.length-1?e[r+1]:e[r]).vector,Y=r<e.length-1?B(s,re):1,be=B(s,X)<0&&!J,ne=Y!==null&&Y<0;if(be||ne){let v=b(R(X),m);for(let Z=1/13,w=0;w<=1;w+=Z)O=L(a(o,v),o,V*w),_.push(O),E=L(l(o,v),o,V*-w),M.push(E);z=O,F=E,ne&&(J=!0);continue}if(J=!1,r===e.length-1){let v=b(R(s),m);_.push(a(o,v)),M.push(l(o,v));continue}let oe=b(R(K(re,s,Y)),m);O=a(o,oe),(r<=1||A(z,O)>te)&&(_.push(O),z=O),E=l(o,oe),(r<=1||A(F,E)>te)&&(M.push(E),F=E),H=i,X=s}let P=e[0].point.slice(0,2),k=e.length>1?e[e.length-1].point.slice(0,2):l(e[0].point,[1,1]),Q=[],N=[];if(e.length===1){if(!(g||T)||D){let r=ee(P,G(R(a(P,k))),-(U||m)),i=[];for(let o=1/13,s=o;s<=1;s+=o)i.push(L(r,P,V*2*s));return i}}else{if(!(g||T&&e.length===1))if(S)for(let i=1/13,o=i;o<=1;o+=i){let s=L(M[0],P,V*o);Q.push(s)}else{let i=a(_[0],M[0]),o=b(i,.5),s=b(i,.51);Q.push(a(P,o),a(P,s),l(P,s),l(P,o))}let r=R(se(e[e.length-1].vector));if(T||g&&e.length===1)N.push(k);else if(q){let i=ee(k,r,m);for(let o=1/29,s=o;s<1;s+=o)N.push(L(i,k,V*3*s))}else N.push(l(k,b(r,m)),l(k,b(r,m*.99)),a(k,b(r,m*.99)),a(k,b(r,m)))}return _.concat(N,M.reverse(),Q)}function me(e,t={}){var q;let{streamline:u=.5,size:x=16,last:h=!1}=t;if(e.length===0)return[];let y=.15+(1-u)*.85,n=Array.isArray(e[0])?e:e.map(({x:c,y:p,pressure:g=.5})=>[c,p,g]);if(n.length===2){let c=n[1];n=n.slice(0,-1);for(let p=1;p<5;p++)n.push(K(n[0],c,p/4))}n.length===1&&(n=[...n,[...l(n[0],[1,1]),...n[0].slice(2)]]);let f=[{point:[n[0][0],n[0][1]],pressure:n[0][2]>=0?n[0][2]:.25,vector:[1,1],distance:0,runningLength:0}],d=!1,D=0,S=f[0],j=n.length-1;for(let c=1;c<n.length;c++){let p=h&&c===j?n[c].slice(0,2):K(S.point,n[c],y);if(ue(S.point,p))continue;let g=ie(p,S.point);if(D+=g,c<j&&!d){if(D<x)continue;d=!0}S={point:p,pressure:n[c][2]>=0?n[c][2]:.5,vector:G(a(S.point,p)),distance:g,runningLength:D},f.push(S)}return f[0].vector=((q=f[1])==null?void 0:q.vector)||[0,0],f}function ae(e,t={}){return ce(me(e,t),t)}var _e=ae; return { getStroke: ae }; })();
+
+/* Papier-Struktur für Bleistift, Kohle und Wachsmalstift (kachelbares Rauschen) */
+function makeNoise(N, octaves, seed, sy) {
+  const out = new Float32Array(N * N); let tot = 0;
+  for (const [cell, wgt] of octaves) {
+    const G = Math.max(1, Math.round(N / cell)), gy = Math.max(1, Math.round(G / (sy || 1)));
+    const g = new Float32Array(G * gy);
+    for (let i = 0; i < g.length; i++) g[i] = hash(i * 7919 + seed * 104729 + cell * 31);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const fx = x / N * G, fy = y / N * gy, x0 = Math.floor(fx), y0 = Math.floor(fy), tx = fx - x0, ty = fy - y0;
+      const sx = tx * tx * (3 - 2 * tx), sy2 = ty * ty * (3 - 2 * ty);
+      const a = g[(y0 % gy) * G + x0 % G], b = g[(y0 % gy) * G + (x0 + 1) % G], c = g[((y0 + 1) % gy) * G + x0 % G], d = g[((y0 + 1) % gy) * G + (x0 + 1) % G];
+      out[y * N + x] += wgt * ((a + (b - a) * sx) * (1 - sy2) + (c + (d - c) * sx) * sy2);
+    }
+    tot += wgt;
+  }
+  for (let i = 0; i < out.length; i++) out[i] /= tot;
+  return out;
+}
+const TEXDEF = {
+  pencil: { N: 128, oct: [[1, .45], [2, .3], [5, .25]], seed: 3, lo: .30, k: 2.6, sc: .5 },
+  charcoal: { N: 128, oct: [[1, .4], [2, .35], [6, .25]], seed: 7, lo: .36, k: 2.6, sc: .8 },
+  crayon: { N: 128, oct: [[1, .35], [2, .4], [4, .25]], seed: 11, lo: .24, k: 3.2, sc: .85 }
+};
+const TEXMASK = {};
+function texMask(kind) {
+  if (TEXMASK[kind]) return TEXMASK[kind];
+  const t = TEXDEF[kind], n = makeNoise(t.N, t.oct, t.seed, t.sy), cv = document.createElement('canvas'); cv.width = cv.height = t.N;
+  const c = cv.getContext('2d'), im = c.createImageData(t.N, t.N);
+  for (let i = 0; i < n.length; i++) { im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = 255; im.data[i * 4 + 3] = clamp((n[i] - t.lo) * t.k, 0, 1) * 255; }
+  c.putImageData(im, 0, 0);
+  return (TEXMASK[kind] = cv);
+}
+const PATS = new WeakMap();
+function texPattern(c, kind, col) {
+  let m = PATS.get(c); if (!m) PATS.set(c, m = new Map());
+  const key = kind + col; let pat = m.get(key);
+  if (!pat) {
+    const mask = texMask(kind), cv = document.createElement('canvas'); cv.width = mask.width; cv.height = mask.height;
+    const x = cv.getContext('2d'); x.drawImage(mask, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, cv.width, cv.height);
+    pat = c.createPattern(cv, 'repeat'); m.set(key, pat);
+  }
+  try { const sc = TEXDEF[kind].sc; pat.setTransform(new DOMMatrix([sc, 0, 0, sc, 0, 0])); } catch (e) {}
+  return pat;
+}
+function pfPath(it, o) {
+  const p = it.pts, n = p.length / 3, pts = [];
+  for (let i = 0; i < n; i++) pts.push([p[i * 3], p[i * 3 + 1], p[i * 3 + 2]]);
+  const ol = PF.getStroke(pts, Object.assign({ size: it.w, thinning: .5, smoothing: .5, streamline: .25, simulatePressure: false, last: !it._live }, o));
+  const q = new Path2D();
+  if (!ol.length) return q;
+  q.moveTo(ol[0][0], ol[0][1]);
+  for (let i = 1; i < ol.length; i++) { const a = ol[i], b = ol[(i + 1) % ol.length]; q.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); }
+  q.closePath();
+  return q;
+}
+function pfFill(c, it, o) { c.fillStyle = it.col; c.fill(geo(it, 'pf', () => pfPath(it, o))); }
+function texFill(c, it, kind, o, alpha, under) {
+  const p = geo(it, 'pf', () => pfPath(it, o)), base = c.globalAlpha;
+  if (under) { c.globalAlpha = base * under; c.fillStyle = it.col; c.fill(p); }
+  c.globalAlpha = base * alpha; c.fillStyle = texPattern(c, kind, it.col); c.fill(p);
+}
 const BR = {
-  pen: { n: 'Füller', pad: 1, draw(c, it) { c.fillStyle = it.col; c.fill(geo(it, 'o', () => outline(it.pts, (i, p) => it.w / 2 * (0.22 + 0.78 * p)))); } },
-  brush: { n: 'Pinsel', pad: 1, draw(c, it) {
-    c.fillStyle = it.col;
-    c.fill(geo(it, 'o', () => outline(it.pts, (i, p, n) => it.w / 2 * (0.12 + 0.88 * p) * Math.min(1, (i + 1) / 7, (n - i) / 7 + 0.15))));
+  pen: { n: 'Füller', pad: 1, draw(c, it) { pfFill(c, it, { size: it.w * 1.15, thinning: .62, end: { taper: it.w * 2 } }); } },
+  fine: { n: 'Fineliner', pad: 1, draw(c, it) { pfFill(c, it, { size: it.w, thinning: .04 }); } },
+  ball: { n: 'Kuli', pad: 1, draw(c, it) { c.globalAlpha *= .92; pfFill(c, it, { size: it.w * .55, thinning: .25, smoothing: .6 }); } },
+  pencil: { n: 'Bleistift', pad: 1, draw(c, it) { texFill(c, it, 'pencil', { size: it.w * .6, thinning: .45, smoothing: .55 }, .9, .22); } },
+  charcoal: { n: 'Kohle', pad: 1.2, draw(c, it) { texFill(c, it, 'charcoal', { size: it.w * 1.7, thinning: .35, start: { taper: it.w * 2 }, end: { taper: it.w * 3 } }, .85, .3); } },
+  crayon: { n: 'Wachsmalstift', pad: 1.2, draw(c, it) { texFill(c, it, 'crayon', { size: it.w * 1.4, thinning: .08 }, .95, .12); } },
+  brush: { n: 'Pinsel', pad: 1.2, draw(c, it) { pfFill(c, it, { size: it.w * 1.7, thinning: .8, smoothing: .6, start: { taper: it.w * 3 }, end: { taper: it.w * 6 } }); } },
+  water: { n: 'Aquarell', pad: 1.6, draw(c, it) {
+    const p = geo(it, 'pf', () => pfPath(it, { size: it.w * 2.4, thinning: .25, smoothing: .7 }));
+    const base = c.globalAlpha; c.fillStyle = c.strokeStyle = it.col;
+    const o = it.w * .12;
+    for (const [dx, dy, a] of [[0, 0, .22], [o, -o * .6, .13], [-o * .7, o, .13]]) { c.globalAlpha = base * a; c.save(); c.translate(dx, dy); c.fill(p); c.restore(); }
+    c.globalAlpha = base * .18; c.fillStyle = texPattern(c, 'charcoal', it.col); c.fill(p);
   } },
-  pencil: { n: 'Bleistift', pad: 1, draw(c, it) {
-    c.fillStyle = it.col;
-    const base = c.globalAlpha;
-    c.globalAlpha = base * 0.78;
-    c.fill(geo(it, 'o', () => outline(it.pts, (i, p) => it.w * 0.28 * (0.45 + 0.55 * p))));
-    c.globalAlpha = base * 0.3;
-    c.fill(geo(it, 'g', () => {
-      const q = new Path2D(), n = it.pts.length / 3, w = it.w;
-      for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) {
-        const h1 = hash(i * 13 + j * 7 + 1), h2 = hash(i * 17 + j * 3 + 5);
-        const s = w * (0.05 + 0.1 * h2);
-        q.rect(it.pts[i * 3] + (h1 - .5) * w * .7, it.pts[i * 3 + 1] + (h2 - .5) * w * .7, s, s);
-      }
-      return q;
-    }));
-  } },
-  fine: { n: 'Fineliner', pad: 1, draw(c, it) { lineStroke(c, it, it.w); } },
   marker: { n: 'Filzstift', pad: 1.2, draw(c, it) { c.globalAlpha *= 0.92; lineStroke(c, it, it.w * 1.8); } },
   hl: { n: 'Textmarker', pad: 1.8, draw(c, it) { c.globalAlpha *= 0.38; c.globalCompositeOperation = 'multiply'; lineStroke(c, it, it.w * 3, 'butt'); } },
   calli: { n: 'Kalligrafie', pad: 1, draw(c, it) {
@@ -635,7 +722,7 @@ const BR = {
   } },
   erase: { n: 'Radierer', pad: 1, hidden: true, draw(c, it) { c.globalCompositeOperation = 'destination-out'; c.globalAlpha = 1; lineStroke(c, it, it.w); } }
 };
-const BRUSH_ORDER = ['pen', 'brush', 'pencil', 'fine', 'marker', 'hl', 'calli', 'spray', 'neon', 'rainbow'];
+const BRUSH_ORDER = ['pen', 'fine', 'ball', 'pencil', 'charcoal', 'crayon', 'brush', 'water', 'marker', 'hl', 'calli', 'spray', 'neon', 'rainbow'];
 
 /* ---------------- Formen ---------------- */
 const SHAPES = {
@@ -823,15 +910,102 @@ function clipFrame(c, sc) {
   c.setTransform(sc, 0, 0, sc, 0, 0); c.beginPath(); c.rect(r[0], r[1], r[2] - r[0], r[3] - r[1]); c.clip();
 }
 function inFrame(x, y) { const r = frameRect(); return !r || (x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3]); }
+/* ---------------- Ebenen ---------------- */
+S.layerMap = new Map(); S.pool = [];
+function rebuildLayerMap() { S.layerMap = new Map(S.doc.layers.map(l => [l.id, l])); if (!S.layerMap.has(S.doc.active)) S.doc.active = S.doc.layers[S.doc.layers.length - 1].id; }
+function layerOf(it) { return S.layerMap.get(it.L) || S.doc.layers[0]; }
+function editable(it) { const l = layerOf(it); return l.vis && !l.lock; }
+function activeLayer() { return S.layerMap.get(S.doc.active) || S.doc.layers[0]; }
 function drawMain() {
   S.dMain = false;
   const c = mainX; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, mainC.width, mainC.height);
-  const f = fNow();
-  clipFrame(c, S.dpr);
-  for (const it of S.items) drawItem(c, it, f, S.dpr);
-  if (S.live && S.live.b === 'erase') drawItem(c, S.live, f, S.dpr);
-  c.restore();
+  const f = fNow(), L = S.doc.layers;
+  if (L.length === 1 && L[0].op >= 100) {
+    if (!L[0].vis) return;
+    clipFrame(c, S.dpr);
+    for (const it of S.items) drawItem(c, it, f, S.dpr);
+    if (S.live && S.live.b === 'erase') drawItem(c, S.live, f, S.dpr);
+    c.restore(); return;
+  }
+  while (S.pool.length < L.length) { const cv = document.createElement('canvas'); S.pool.push({ cv, x: cv.getContext('2d') }); }
+  const ctxOf = new Map();
+  L.forEach((l, i) => {
+    if (!l.vis) return;
+    const p = S.pool[i];
+    if (p.cv.width !== mainC.width || p.cv.height !== mainC.height) { p.cv.width = mainC.width; p.cv.height = mainC.height; }
+    p.x.setTransform(1, 0, 0, 1, 0, 0); p.x.clearRect(0, 0, p.cv.width, p.cv.height);
+    clipFrame(p.x, S.dpr); ctxOf.set(l.id, p.x);
+  });
+  const first = L[0].id;
+  for (const it of S.items) { const x = ctxOf.get(S.layerMap.has(it.L) ? it.L : first); if (x) drawItem(x, it, f, S.dpr); }
+  if (S.live && S.live.b === 'erase') { const x = ctxOf.get(S.live.L); if (x) drawItem(x, S.live, f, S.dpr); }
+  L.forEach((l, i) => {
+    if (!l.vis) return;
+    S.pool[i].x.restore();
+    c.globalAlpha = l.op / 100; c.drawImage(S.pool[i].cv, 0, 0);
+  });
+  c.globalAlpha = 1;
 }
+const cloneLayers = () => S.doc.layers.map(l => Object.assign({}, l));
+function layerOp(before, mutate, extra) {
+  const bAct = S.doc.active;
+  mutate();
+  rebuildLayerMap();
+  const op = Object.assign({ type: 'lay', before, after: cloneLayers(), bAct, aAct: S.doc.active }, extra || {});
+  commit(op); renderLayers(); S.dMain = S.dOver = true;
+}
+function renderLayers() {
+  const d = S.doc; if (!d) return;
+  const list = $('#layerList'); list.innerHTML = '';
+  const counts = new Map(); for (const it of S.items) { const l = layerOf(it).id; counts.set(l, (counts.get(l) || 0) + 1); }
+  [...d.layers].reverse().forEach(l => {
+    const row = document.createElement('div'); row.className = 'lrow' + (l.id === d.active ? ' on' : '') + (l.vis ? '' : ' off');
+    row.innerHTML = `<button class="x eye ${l.vis ? 'act' : ''}" title="${l.vis ? 'Ausblenden' : 'Einblenden'}">${ic(l.vis ? 'eye' : 'eyeoff')}</button><button class="ln"><span></span><small>${counts.get(l.id) || 0} Objekte${l.op < 100 ? ' · ' + l.op + '%' : ''}</small></button><button class="x lk ${l.lock ? 'act' : ''}" title="${l.lock ? 'Entsperren' : 'Sperren'}">${ic(l.lock ? 'lock' : 'unlock')}</button>`;
+    $('.ln span', row).textContent = l.name;
+    $('.eye', row).onclick = () => { l.vis = !l.vis; S.sel.clear(); changed(); renderLayers(); S.dMain = S.dOver = true; };
+    $('.lk', row).onclick = () => { l.lock = !l.lock; S.sel.clear(); changed(); renderLayers(); S.dOver = true; };
+    $('.ln', row).onclick = () => { d.active = l.id; changed(); renderLayers(); };
+    list.appendChild(row);
+  });
+  const a = activeLayer(), idx = d.layers.indexOf(a);
+  $('#layerOp').value = a.op; $('#layerOpOut').textContent = a.op + '%';
+  const acts = $('#layerActs'); acts.innerHTML = '';
+  const btn = (icn, label, fn, dis) => { const b = document.createElement('button'); b.innerHTML = ic(icn) + '<span>' + label + '</span>'; b.disabled = !!dis; b.onclick = () => fn(b); acts.appendChild(b); };
+  btn('up', 'Nach oben', () => layerOp(cloneLayers(), () => { d.layers.splice(idx, 1); d.layers.splice(idx + 1, 0, a); }), idx === d.layers.length - 1);
+  btn('down', 'Nach unten', () => layerOp(cloneLayers(), () => { d.layers.splice(idx, 1); d.layers.splice(idx - 1, 0, a); }), idx === 0);
+  btn('edit', 'Umbenennen', async () => {
+    const v = await ask('Ebene umbenennen', `<label class="f">Name <input type="text" maxlength="40" value="${esc(a.name)}"></label>`, 'Speichern');
+    if (v && v.trim()) layerOp(cloneLayers(), () => { a.name = v.trim(); });
+  });
+  btn('copy', 'Duplizieren', () => {
+    if (d.layers.length >= 12) { toast('Höchstens 12 Ebenen'); return; }
+    const nl = { id: 'L' + newId(), name: a.name + ' Kopie', vis: true, lock: false, op: a.op };
+    const copies = S.items.filter(it => layerOf(it) === a).map(it => { const n = deser(ser(it)); n.id = newId(); n.L = nl.id; n.o = d.nextO++; delete n.c; return n; });
+    layerOp(cloneLayers(), () => { d.layers.splice(idx + 1, 0, nl); d.active = nl.id; rebuildLayerMap(); copies.forEach(insertItem); }, { add: copies.map(ser) });
+  });
+  btn('merge', 'Zusammen&shy;führen', () => {
+    const below = d.layers[idx - 1];
+    const mine = S.items.filter(it => layerOf(it) === a), mb = mine.map(ser);
+    mine.forEach(it => { it.L = below.id; S.dirtyChunks.add(it.c); });
+    layerOp(cloneLayers(), () => { d.layers.splice(idx, 1); d.active = below.id; }, { mod: { b: mb, a: mine.map(ser) } });
+  }, idx === 0);
+  btn('trash', 'Löschen', b => {
+    if (d.layers.length === 1) { toast('Die letzte Ebene kann nicht gelöscht werden'); return; }
+    const sp = b.querySelector('span');
+    if (!b.classList.contains('warn')) { b.classList.add('warn'); sp.textContent = 'Wirklich?'; setTimeout(() => { if (b.isConnected) { b.classList.remove('warn'); sp.textContent = 'Löschen'; } }, 2500); return; }
+    const mine = S.items.filter(it => layerOf(it) === a), del = mine.map(ser);
+    layerOp(cloneLayers(), () => { mine.forEach(it => removeItem(it.id)); d.layers.splice(idx, 1); d.active = d.layers[Math.max(0, idx - 1)].id; }, { del });
+  });
+}
+$('#layerAdd').innerHTML = ic('plus') + 'Neue Ebene';
+$('#layerAdd').onclick = () => {
+  const d = S.doc; if (d.layers.length >= 12) { toast('Höchstens 12 Ebenen'); return; }
+  let n = d.layers.length + 1; while (d.layers.some(l => l.name === 'Ebene ' + n)) n++;
+  const idx = d.layers.indexOf(activeLayer());
+  layerOp(cloneLayers(), () => { const nl = { id: 'L' + newId(), name: 'Ebene ' + n, vis: true, lock: false, op: 100 }; d.layers.splice(idx + 1, 0, nl); d.active = nl.id; });
+};
+$('#layerOp').oninput = e => { const a = activeLayer(); a.op = +e.target.value; $('#layerOpOut').textContent = a.op + '%'; S.dMain = true; };
+$('#layerOp').onchange = () => { changed(); renderLayers(); };
 function selBox() {
   const f = fNow(); let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const id of S.sel) { const it = S.byId.get(id); if (!it) continue; const b = screenBox(it, f); if (!b) continue; x0 = Math.min(x0, b[0]); y0 = Math.min(y0, b[1]); x1 = Math.max(x1, b[2]); y1 = Math.max(y1, b[3]); }
@@ -905,7 +1079,7 @@ function updateReadout() {
 }
 
 /* ---------------- Objekte & Verlauf ---------------- */
-const SKIP = new Set(['rx', 'ry', '_g', 'X', 'Y', '_sm', '_lp', '_lt']);
+const SKIP = new Set(['rx', 'ry', '_g', 'X', 'Y', '_sm', '_lp', '_lt', '_live']);
 function ser(it) { const o = {}; for (const k in it) if (!SKIP.has(k)) o[k] = it[k]; o.X = it.X.toString(); o.Y = it.Y.toString(); return o; }
 function deser(o) { const it = Object.assign({}, o); it.X = BigInt(o.X); it.Y = BigInt(o.Y); if (!it.bb) calcBB(it); relItem(it); return it; }
 function estSize(it) { return it.t === 'stroke' ? it.pts.length * 6 + 220 : it.t === 'text' ? it.text.length + 260 : 260; }
@@ -935,13 +1109,21 @@ function applyOp(op, inv) {
     const adding = (op.type === 'add') !== inv;
     for (const o of op.items) adding ? insertItem(deser(o)) : removeItem(o.id);
   } else if (op.type === 'mod') for (const o of (inv ? op.before : op.after)) replaceItem(o);
+  else if (op.type === 'lay') {
+    S.doc.layers = (inv ? op.before : op.after).map(l => Object.assign({}, l)); S.doc.active = inv ? op.bAct : op.aAct;
+    rebuildLayerMap();
+    if (op.del) for (const o of op.del) inv ? insertItem(deser(o)) : removeItem(o.id);
+    if (op.add) for (const o of op.add) inv ? removeItem(o.id) : insertItem(deser(o));
+    if (op.mod) for (const o of (inv ? op.mod.b : op.mod.a)) replaceItem(o);
+    renderLayers();
+  }
   S.dMain = S.dOver = true;
 }
 function undo() { const op = S.undo.pop(); if (!op) return; applyOp(op, true); S.redo.push(op); changed(); updUndo(); }
 function redo() { const op = S.redo.pop(); if (!op) return; applyOp(op, false); S.undo.push(op); changed(); updUndo(); }
-function updUndo() { $('#undoBtn').disabled = !S.undo.length; $('#redoBtn').disabled = !S.redo.length; }
+function updUndo() { if (!$('#layers').hidden) renderLayers(); $('#undoBtn').disabled = !S.undo.length; $('#redoBtn').disabled = !S.redo.length; }
 function newItem(t, rx, ry, extra) {
-  const it = Object.assign({ id: newId(), t, s: S.cam.e, rx, ry, o: S.doc.nextO++, col: S.color, op: S.opacity }, extra);
+  const it = Object.assign({ id: newId(), t, s: S.cam.e, rx, ry, o: S.doc.nextO++, col: S.color, op: S.opacity, L: S.doc.active }, extra);
   setAbs(it); return it;
 }
 function addItems(list) {
@@ -1025,7 +1207,7 @@ const Local = {
 
 function metaOf(d) {
   const m = {};
-  for (const k of ['id', 'name', 'mode', 'bg', 'grid', 'fw', 'fh', 'rev', 'created', 'favs', 'autos', 'nextO', 'thumb', 'start']) m[k] = d[k];
+  for (const k of ['id', 'name', 'mode', 'bg', 'grid', 'fw', 'fh', 'rev', 'created', 'favs', 'autos', 'nextO', 'thumb', 'start', 'layers', 'active']) m[k] = d[k];
   m.cam = camAbsObj(); m.count = S.items.length;
   return m;
 }
@@ -1244,6 +1426,7 @@ function startAct(e, x, y) {
   const type = e.pointerType, id = e.pointerId, t0 = performance.now();
   const tool = S.tool;
   if (['brush', 'eraser', 'shape', 'text', 'fill'].includes(tool) && !inFrame(x, y)) { toast('Außerhalb der Leinwand kann man nicht zeichnen'); return; }
+  if (['brush', 'eraser', 'shape', 'text', 'fill'].includes(tool)) { const al = activeLayer(); if (!al.vis || al.lock) { toast(`Die Ebene „${al.name}“ ist ${al.lock ? 'gesperrt' : 'ausgeblendet'}`); return; } }
   if (tool === 'brush' || (tool === 'eraser' && S.eraser === 'pix')) {
     const [rx, ry] = s2r(x, y);
     const b = tool === 'eraser' ? 'erase' : S.brush;
@@ -1253,7 +1436,7 @@ function startAct(e, x, y) {
     if (b === 'spray') S.live.seed = Math.floor(Math.random() * 1e6);
     if (b === 'rainbow') S.live.h0 = Math.floor(Math.random() * 360);
     if (b === 'erase') { S.live.col = '#000'; S.live.op = 100; }
-    S.live._sm = [0, 0];
+    S.live._sm = [0, 0]; S.live._live = true;
     calcBB(S.live);
     S.act = a; S.dOver = S.dMain = true;
   } else if (tool === 'eraser') {
@@ -1318,7 +1501,7 @@ function moveAct(a, x, y, e) {
 function endAct(a, x, y) {
   if (a.kind === 'draw') {
     const it = S.live; S.live = null;
-    if (it) { delete it._sm; delete it._lt; addItems([it]); }
+    if (it) { delete it._sm; delete it._lt; delete it._live; it._g = null; addItems([it]); }
     S.dMain = true;
   } else if (a.kind === 'erase') {
     if (a.removed.length) commit({ type: 'del', items: a.removed });
@@ -1338,7 +1521,7 @@ function endAct(a, x, y) {
   } else if (a.kind === 'band') {
     const x0 = Math.min(a.x0, x), x1 = Math.max(a.x0, x), y0 = Math.min(a.y0, y), y1 = Math.max(a.y0, y), f = fNow();
     S.sel.clear();
-    if (x1 - x0 > 4 || y1 - y0 > 4) for (const it of S.items) { const b = screenBox(it, f); if (!b) continue; const cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2; if (cx > x0 && cx < x1 && cy > y0 && cy < y1 && b[2] - b[0] > 1) S.sel.add(it.id); }
+    if (x1 - x0 > 4 || y1 - y0 > 4) for (const it of S.items) { const b = screenBox(it, f); if (!b) continue; const cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2; if (cx > x0 && cx < x1 && cy > y0 && cy < y1 && b[2] - b[0] > 1 && editable(it)) S.sel.add(it.id); }
   }
   S.dOver = true;
 }
@@ -1374,10 +1557,15 @@ function hitTest(it, x, y, rad, f) {
   }
   return true;
 }
-function hitAt(x, y, rad) { const f = fNow(); for (let i = S.items.length - 1; i >= 0; i--) if (hitTest(S.items[i], x, y, rad, f)) return S.items[i]; return null; }
+function hitAt(x, y, rad) {
+  const f = fNow(), L = S.doc.layers;
+  for (let li = L.length - 1; li >= 0; li--) { const l = L[li]; if (!l.vis || l.lock) continue; for (let i = S.items.length - 1; i >= 0; i--) { const it = S.items[i]; if (layerOf(it) === l && hitTest(it, x, y, rad, f)) return it; } }
+  return null;
+}
 function eraseAt(a, x, y) {
   const f = fNow(), rad = Math.max(4, S.size / 2);
-  for (let i = S.items.length - 1; i >= 0; i--) { const it = S.items[i]; if (hitTest(it, x, y, rad, f)) { a.removed.push(ser(it)); removeItem(it.id); S.dMain = true; } }
+  const al = activeLayer();
+  for (let i = S.items.length - 1; i >= 0; i--) { const it = S.items[i]; if (layerOf(it) === al && hitTest(it, x, y, rad, f)) { a.removed.push(ser(it)); removeItem(it.id); S.dMain = true; } }
 }
 
 /* ---------------- Auswahl-Leiste ---------------- */
@@ -1404,13 +1592,14 @@ function selAction(k) {
     if (k === 'front') items.sort((a, b) => a.o - b.o).forEach(it => it.o = S.doc.nextO++);
     if (k === 'back') { let mn = S.items.length ? S.items[0].o : 0; items.sort((a, b) => b.o - a.o).forEach(it => it.o = --mn); }
     if (k === 'color') items.forEach(it => { if (it.t !== 'img') it.col = S.color; });
+    if (k === 'layer') { items.forEach(it => { it.L = S.doc.active; }); toast('Auf „' + activeLayer().name + '“ verschoben'); }
     const after = items.map(ser);
     commit({ type: 'mod', before, after }); after.forEach(replaceItem);
     S.sel = new Set(items.map(i => i.id));
   }
   S.dMain = S.dOver = true;
 }
-$$('#selbar .ib').forEach(b => { b.innerHTML = ic({ del: 'trash', dup: 'copy', front: 'front', back: 'backw', color: 'drop' }[b.dataset.s]); b.onclick = () => selAction(b.dataset.s); });
+$$('#selbar .ib').forEach(b => { b.innerHTML = ic({ del: 'trash', dup: 'copy', front: 'front', back: 'backw', color: 'drop', layer: 'layers' }[b.dataset.s]); b.onclick = () => selAction(b.dataset.s); });
 
 /* ---------------- Text ---------------- */
 let textState = null;
@@ -1446,7 +1635,7 @@ function hideTextEd(save) {
     commit({ type: 'mod', before: [before], after: [ser(orig)] }); S.dMain = true; return;
   }
   if (!save || !txt) return;
-  const it = Object.assign({ id: newId(), t: 'text', s: ts.s, rx: ts.rel[0], ry: ts.rel[1], o: S.doc.nextO++, col: ts.col, op: S.opacity, text: txt, fs: ts.fsLocal, f: ts.font });
+  const it = Object.assign({ id: newId(), L: S.doc.active, t: 'text', s: ts.s, rx: ts.rel[0], ry: ts.rel[1], o: S.doc.nextO++, col: ts.col, op: S.opacity, text: txt, fs: ts.fsLocal, f: ts.font });
   setAbs(it); addItems([it]);
 }
 
@@ -1493,7 +1682,7 @@ async function fillAt(sx, sy) {
   const w = Math.round(S.W * q), h = Math.round(S.H * q);
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
   const c = cv.getContext('2d', { willReadFrequently: true });
-  const f = fNow(); for (const it of S.items) drawItem(c, it, f, q);
+  const f = fNow(); for (const it of S.items) if (layerOf(it).vis) drawItem(c, it, f, q);
   const fr = frameRect();
   if (fr) { c.setTransform(q, 0, 0, q, 0, 0); c.fillStyle = 'rgb(1,2,3)'; c.beginPath(); c.rect(-10, -10, S.W + 20, S.H + 20); c.rect(fr[0], fr[1], fr[2] - fr[0], fr[3] - fr[1]); c.fill('evenodd'); }
   const d = c.getImageData(0, 0, w, h).data;
@@ -1544,7 +1733,7 @@ async function fillAt(sx, sy) {
   const [rx, ry] = s2r(minX / q, minY / q);
   const it = newItem('img', rx, ry, { lid, w: r2(bw / q), h: r2(bh / q), fillCol: S.color });
   delete it.col;
-  if (empty && S.items.length) it.o = S.items[0].o - 1;
+  if (empty && S.items.length) { const al = activeLayer(), mine = S.items.filter(x => layerOf(x) === al); if (mine.length) it.o = mine[0].o - 1; }
   addItems([it]);
   if (edge) toast('Die Fläche ist nicht geschlossen – nur der sichtbare Teil wurde gefüllt');
 }
@@ -1641,6 +1830,8 @@ $$('[data-close]').forEach(b => b.onclick = () => b.closest('.modal').hidden = t
 function enterEditor(meta, items) {
   S.doc = Object.assign({}, meta, { favs: (meta.favs || []).map(x => Object.assign({}, x)), autos: (meta.autos || []).map(x => Object.assign({}, x, { bb: [...x.bb] })) });
   S.doc.nextO = S.doc.nextO || 1;
+  S.doc.layers = (meta.layers && meta.layers.length ? meta.layers : [{ id: 'base', name: 'Ebene 1', vis: true, lock: false, op: 100 }]).map(l => Object.assign({}, l));
+  rebuildLayerMap();
   S.items = []; S.byId.clear(); S.sel.clear(); S.undo = []; S.redo = []; S.live = null; S.act = null; S.anim = null; S.edited = false; stopTour(); setAuto(0);
   $('#gallery').hidden = true; $('#editor').hidden = false;
   document.body.style.overflow = 'hidden';
@@ -1656,8 +1847,8 @@ function enterEditor(meta, items) {
   clampCam();
   $('#docTitle').textContent = S.doc.name; $('#modeLbl').textContent = MODES[S.doc.mode];
   setTool(S.tool === 'image' ? 'brush' : S.tool);
-  updUndo(); renderViews(); renderMore(); camMoved();
-  $('#views').hidden = true; $('#viewsBtn').classList.remove('on');
+  updUndo(); renderViews(); renderMore(); renderLayers(); camMoved();
+  $('#views').hidden = true; $('#viewsBtn').classList.remove('on'); $('#layers').hidden = true; $('#layersBtn').classList.remove('on');
 }
 async function leaveEditor() {
   hideTextEd(true); stopTour(); setAuto(0);
@@ -1716,7 +1907,8 @@ $('#redoBtn').innerHTML = ic('redo'); $('#redoBtn').onclick = redo;
 $('#zoomInBtn').innerHTML = ic('zin'); $('#zoomInBtn').onclick = () => { stopAuto(); zoomAt(S.W / 2, S.H / 2, 1); camSaveSoon(); };
 $('#zoomOutBtn').innerHTML = ic('zout'); $('#zoomOutBtn').onclick = () => { stopAuto(); zoomAt(S.W / 2, S.H / 2, -1); camSaveSoon(); };
 $('#autoBtn').innerHTML = ic('auto'); $('#autoBtn').onclick = () => { const p = $('#autoPop'), h = p.hidden; closePops(); p.hidden = !h; };
-$('#viewsBtn').innerHTML = ic('views'); $('#viewsBtn').onclick = () => { const v = $('#views'); v.hidden = !v.hidden; $('#viewsBtn').classList.toggle('on', !v.hidden); if (!v.hidden) renderViews(); closePops(); };
+$('#viewsBtn').innerHTML = ic('views'); $('#viewsBtn').onclick = () => { const v = $('#views'); v.hidden = !v.hidden; $('#viewsBtn').classList.toggle('on', !v.hidden); if (!v.hidden) { renderViews(); $('#layers').hidden = true; $('#layersBtn').classList.remove('on'); } closePops(); };
+$('#layersBtn').innerHTML = ic('layers'); $('#layersBtn').onclick = () => { const v = $('#layers'); v.hidden = !v.hidden; $('#layersBtn').classList.toggle('on', !v.hidden); if (!v.hidden) { renderLayers(); $('#views').hidden = true; $('#viewsBtn').classList.remove('on'); } closePops(); };
 $('#moreBtn').innerHTML = ic('more'); $('#moreBtn').onclick = () => { const p = $('#morePop'), h = p.hidden; closePops(); p.hidden = !h; };
 $('#favAdd').innerHTML = ic('star') + 'Ansicht merken';
 $('#tourBtn').innerHTML = ic('play') + 'Reise abspielen';
