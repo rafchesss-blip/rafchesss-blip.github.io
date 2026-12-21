@@ -303,6 +303,7 @@ input,textarea,select{font:inherit;color:inherit}
   </div>
 
   <div id="selbar" class="bar" hidden>
+    <button class="ib" data-s="edit" title="Text bearbeiten"></button>
     <button class="ib" data-s="del" title="Löschen"></button>
     <button class="ib" data-s="dup" title="Duplizieren"></button>
     <button class="ib" data-s="front" title="Nach vorne"></button>
@@ -382,8 +383,9 @@ input,textarea,select{font:inherit;color:inherit}
    1.6.0 Lasso-Auswahl, Farbwähler mit Pipette, Füllen auf dem iPad repariert
    1.6.1 Flüssigeres Zoomen (Ebenen schneller gezeichnet, Zwei-Finger-Zoom geglättet, Zoom-Knöpfe gleiten)
    1.6.2 Keine Verpixelung beim Hineinzoomen (Papierstruktur passt sich der Zoomstufe an, präzise Kanten bei starker Vergrößerung)
-   1.6.3 Füllungen werden als glatte Umrisse gezeichnet statt als Pixelbild (auch bestehende) */
-const VERSION = '1.6.3';
+   1.6.3 Füllungen werden als glatte Umrisse gezeichnet statt als Pixelbild (auch bestehende)
+   1.7.0 Texte bearbeiten (Text-Werkzeug antippen oder Stift in der Auswahl-Leiste); Farbwahl färbt Auswahl und Text sofort um */
+const VERSION = '1.7.0';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const P2 = x => Math.pow(2, x);
@@ -1462,6 +1464,7 @@ let recent = [];
 try { recent = JSON.parse(localStorage.getItem('zw.recent') || '[]'); } catch (e) {}
 function setColor(col, init) {
   S.color = col; $('#colorBtn').style.background = col; cpSync(col);
+  if (!init) { textColor(col); recolorSel(col); }
   $$('#pal button').forEach(b => b.classList.toggle('on', b.dataset.c === col));
   if (!init) { recent = [col, ...recent.filter(c => c !== col)].slice(0, 5); try { localStorage.setItem('zw.recent', JSON.stringify(recent)); } catch (e) {} saveSettings(); }
   const q = $('#quickColors'); q.innerHTML = '';
@@ -1509,7 +1512,7 @@ function cpSync(col) {
     const up = () => { if (el._d) { el._d = false; setColor(S.color); } };
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
   };
-  const live = () => { const col = hsv2hex(CP.h, CP.s, CP.v); S.color = col; $('#colorBtn').style.background = col; $('#cpPrev').style.background = col; $('#cpHex').value = col.toUpperCase(); cpDraw(); };
+  const live = () => { const col = hsv2hex(CP.h, CP.s, CP.v); S.color = col; textColor(col); $('#colorBtn').style.background = col; $('#cpPrev').style.background = col; $('#cpHex').value = col.toUpperCase(); cpDraw(); };
   drag($('#cpSv'), (x, y) => { CP.s = x; CP.v = 1 - y; live(); });
   drag($('#cpHue'), x => { CP.h = x * 359.9; live(); });
   $('#cpHex').addEventListener('input', e => { let v = e.target.value.trim(); if (v[0] !== '#') v = '#' + v; if (/^#[0-9a-f]{6}$/i.test(v)) setColor(v.toLowerCase()); });
@@ -1720,7 +1723,8 @@ function endAct(a, x, y) {
   } else if (a.kind === 'fill') {
     if (Math.hypot(x - a.x0f, y - a.y0f) < 14) fillAt(x, y);
   } else if (a.kind === 'text') {
-    openTextEd(x, y, null);
+    const hit = hitAt(x, y, 6);
+    if (hit && hit.t === 'text') openTextEd(null, null, hit); else openTextEd(x, y, null);
   } else if (a.kind === 'move' || a.kind === 'scale') {
     if (a.moved) {
       const before = a.orig.map(o => o.ser), after = [];
@@ -1803,6 +1807,8 @@ function placeSelbar() {
   const sb = $('#selbar');
   if (!S.sel.size || S.tool !== 'select' || (S.act && (S.act.kind === 'move' || S.act.kind === 'scale'))) { sb.hidden = true; return; }
   const b = selBox(); if (!b) { sb.hidden = true; return; }
+  const one = S.sel.size === 1 ? S.byId.get([...S.sel][0]) : null;
+  $('#selbar [data-s=edit]').hidden = !(one && one.t === 'text');
   sb.hidden = false;
   const w = sb.offsetWidth, h = sb.offsetHeight;
   let x = (b[0] + b[2]) / 2 - w / 2, y = b[1] - h - 18;
@@ -1813,6 +1819,8 @@ function placeSelbar() {
 function selAction(k) {
   const items = [...S.sel].map(id => S.byId.get(id)).filter(Boolean);
   if (!items.length) return;
+  if (k === 'edit') { if (items[0].t === 'text') { S.sel.clear(); S.dOver = true; openTextEd(null, null, items[0]); } return; }
+  if (k === 'color') { recolorSel(S.color, true); return; }
   if (k === 'del') { const ser_ = items.map(ser); items.forEach(it => removeItem(it.id)); commit({ type: 'del', items: ser_ }); }
   else if (k === 'dup') {
     const f = fNow(), list = items.map(it => { const n = deser(ser(it)); n.id = newId(); n.o = S.doc.nextO++; delete n.c; n.rx += 28 / f; n.ry += 28 / f; setAbs(n); return n; });
@@ -1821,7 +1829,6 @@ function selAction(k) {
     const before = items.map(ser);
     if (k === 'front') items.sort((a, b) => a.o - b.o).forEach(it => it.o = S.doc.nextO++);
     if (k === 'back') { let mn = S.items.length ? S.items[0].o : 0; items.sort((a, b) => b.o - a.o).forEach(it => it.o = --mn); }
-    if (k === 'color') items.forEach(it => { if (it.t !== 'img') it.col = S.color; });
     if (k === 'layer') { items.forEach(it => { it.L = S.doc.active; }); toast('Auf „' + activeLayer().name + '“ verschoben'); }
     const after = items.map(ser);
     commit({ type: 'mod', before, after }); after.forEach(replaceItem);
@@ -1829,10 +1836,23 @@ function selAction(k) {
   }
   S.dMain = S.dOver = true;
 }
-$$('#selbar .ib').forEach(b => { b.innerHTML = ic({ del: 'trash', dup: 'copy', front: 'front', back: 'backw', color: 'drop', layer: 'layers' }[b.dataset.s]); b.onclick = () => selAction(b.dataset.s); });
+$$('#selbar .ib').forEach(b => { b.innerHTML = ic({ edit: 'edit', del: 'trash', dup: 'copy', front: 'front', back: 'backw', color: 'drop', layer: 'layers' }[b.dataset.s]); b.onclick = () => selAction(b.dataset.s); });
+
+// Neue Farbe auf die Auswahl anwenden (Striche, Formen, Texte und Füllungen)
+function recolorSel(col, always) {
+  if ((S.tool !== 'select' && !always) || !S.sel.size) return;
+  const items = [...S.sel].map(id => S.byId.get(id)).filter(it => it && editable(it) && it.b !== 'erase' && (it.t === 'img' ? it.fillCol && it.fillCol !== col : it.col !== col));
+  if (!items.length) return;
+  const before = items.map(ser);
+  items.forEach(it => { if (it.t === 'img') it.fillCol = col; else it.col = col; });
+  const after = items.map(ser);
+  commit({ type: 'mod', before, after }); after.forEach(replaceItem);
+  S.dMain = S.dOver = true;
+}
 
 /* ---------------- Text ---------------- */
 let textState = null;
+function textColor(col) { if (textState) { textState.col = col; $('#textIn').style.color = col; } }
 function textFs() { return Math.round(S.size * 2 + 10); }
 function openTextEd(x, y, item) {
   const ed = $('#textEd'), ta = $('#textIn');
@@ -1861,7 +1881,7 @@ function hideTextEd(save) {
     delete orig._hide;
     if (!save) { insertItem(orig); S.dMain = true; return; }
     if (!txt) { commit({ type: 'del', items: [ser(orig)] }); S.dMain = true; return; }
-    const before = ser(orig); orig.text = txt; calcBB(orig); insertItem(orig);
+    const before = ser(orig); orig.text = txt; orig.col = ts.col; calcBB(orig); insertItem(orig);
     commit({ type: 'mod', before: [before], after: [ser(orig)] }); S.dMain = true; return;
   }
   if (!save || !txt) return;
