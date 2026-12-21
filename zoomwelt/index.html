@@ -60,6 +60,7 @@ input,textarea,select{font:inherit;color:inherit}
 .card.new{align-items:center;justify-content:center;min-height:240px;border:2px dashed var(--line);background:transparent;box-shadow:none;gap:10px;color:var(--ink-2);font-weight:600}
 .card.new svg{width:36px;height:36px}
 .card.demo .th{background:radial-gradient(circle at 50% 55%,#4fc4cb 0 4%,#151a24 5% 13%,#f2b640 14% 15%,#151a24 16% 30%,#4fc4cb 31% 32%,#151a24 33%)}
+.ver{font:500 12px var(--f-mono);padding:3px 9px;border-radius:99px;background:var(--accent-soft);color:var(--accent)}
 .note{margin-top:34px;color:var(--ink-2);font-size:13px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 
 /* ---------- Editor ---------- */
@@ -172,7 +173,7 @@ input,textarea,select{font:inherit;color:inherit}
     <button class="btn primary" id="newBtn"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Neue Leinwand</button>
   </div>
   <div class="grid" id="galGrid"></div>
-  <div class="note"><span id="storeNote">Alles wird auf diesem Gerät im Browser gespeichert.</span>
+  <div class="note"><span class="ver" id="verLbl"></span><span id="storeNote">Alles wird auf diesem Gerät im Browser gespeichert.</span>
     <button class="btn ghost" id="backupAll">Sicherung herunterladen</button>
     <button class="btn ghost" id="restoreBtn">Sicherung laden</button>
     <input type="file" id="restoreIn" accept=".json,application/json" hidden>
@@ -327,6 +328,9 @@ input,textarea,select{font:inherit;color:inherit}
    relativ zu einem Bezugspunkt R in Gleitkomma; R wird beim Zoomen/Bewegen
    nachgeführt („rebase“), so bleibt die Genauigkeit in jeder Tiefe erhalten.
    ===================================================================== */
+/* Versionen: MAJOR.MINOR.PATCH – PATCH = Fehler behoben, MINOR = neue Funktion, MAJOR = große Umstellung
+   1.0.0 erste Version · 1.1.0 Einstellung „Nur mit Stift zeichnen“ · 1.2.0 Abtauchen: weiter herauszoomen, Versionsanzeige */
+const VERSION = '1.2.0';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const P2 = x => Math.pow(2, x);
@@ -450,14 +454,16 @@ function screenBox(it, f) {
 }
 
 /* ---------------- Modus-Grenzen ---------------- */
-function eMin() { const d = S.doc; return Math.log2(Math.min(S.W / d.fw, S.H / d.fh) * 0.96); }
+function eFit() { const d = S.doc; return Math.log2(Math.min(S.W / d.fw, S.H / d.fh) * 0.96); }
+// Abtauchen: so weit hinaus, bis die Leinwand nur noch halb so breit/hoch wie der Bildschirm ist
+function eMin() { const d = S.doc; return Math.log2(Math.min(S.W / d.fw, S.H / d.fh) * 0.5); }
 function clampE(e) {
   const d = S.doc; if (!d) return e;
   if (d.mode === 'in') return Math.max(e, eMin());
   if (d.mode === 'out') return Math.min(e, 0);
   return e;
 }
-function startE() { return S.doc.mode === 'in' ? eMin() : 0; }
+function startE() { return S.doc.mode === 'in' ? eFit() : 0; }
 function clampCam() {
   const d = S.doc; if (!d) return;
   S.cam.e = clampE(S.cam.e);
@@ -1744,6 +1750,7 @@ function openDemo() {
 }
 
 /* ---------------- Start ---------------- */
+$('#verLbl').textContent = 'Version ' + VERSION;
 buildRail(); buildDock();
 try { document.fonts.ready.then(() => { for (const it of S.items) if (it.t === 'text') calcBB(it); S.dMain = true; }); } catch (e) {}
 (async () => {
