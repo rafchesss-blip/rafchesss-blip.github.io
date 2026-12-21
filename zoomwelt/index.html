@@ -381,8 +381,9 @@ input,textarea,select{font:inherit;color:inherit}
    1.5.0 Ebenen; neue Stifte (perfect-freehand, Bleistift/Kohle/Wachsmalstift mit Papierstruktur, Kuli, Aquarell)
    1.6.0 Lasso-Auswahl, Farbwähler mit Pipette, Füllen auf dem iPad repariert
    1.6.1 Flüssigeres Zoomen (Ebenen schneller gezeichnet, Zwei-Finger-Zoom geglättet, Zoom-Knöpfe gleiten)
-   1.6.2 Keine Verpixelung beim Hineinzoomen (Papierstruktur passt sich der Zoomstufe an, präzise Kanten bei starker Vergrößerung) */
-const VERSION = '1.6.2';
+   1.6.2 Keine Verpixelung beim Hineinzoomen (Papierstruktur passt sich der Zoomstufe an, präzise Kanten bei starker Vergrößerung)
+   1.6.3 Füllungen werden als glatte Umrisse gezeichnet statt als Pixelbild (auch bestehende) */
+const VERSION = '1.6.3';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const P2 = x => Math.pow(2, x);
@@ -823,6 +824,74 @@ function imgFor(it) {
   return im;
 }
 
+/* ---------------- Füllungen als Umriss ----------------
+   Füllungen werden als Maske (PNG) gespeichert. Zum Zeichnen wird die Maske einmal in Umrisse
+   umgewandelt (Marching Squares + Vereinfachung), damit die Ränder in jeder Zoomstufe glatt bleiben. */
+const FILLV = new Map();
+const MS_SEG = [[], ['L', 'B'], ['B', 'R'], ['L', 'R'], ['T', 'R'], ['T', 'R', 'L', 'B'], ['T', 'B'], ['T', 'L'], ['T', 'L'], ['T', 'B'], ['T', 'L', 'B', 'R'], ['T', 'R'], ['L', 'R'], ['R', 'B'], ['L', 'B'], []];
+function traceMask(im) {
+  const W = im.naturalWidth, H = im.naturalHeight, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const c = cv.getContext('2d', { willReadFrequently: true }); c.drawImage(im, 0, 0);
+  const d = c.getImageData(0, 0, W, H).data, at = (x, y) => x >= 0 && y >= 0 && x < W && y < H && d[(y * W + x) * 4 + 3] >= 128 ? 1 : 0;
+  // Punkte auf doppeltem Raster (ganzzahlig), Schlüssel -> zwei Nachbarn
+  const SX = 2 * W + 6, key = (X, Y) => (Y + 2) * SX + X + 2, nb = new Map(), pos = new Map();
+  const link = (a, b) => { (nb.get(a) || nb.set(a, []).get(a)).push(b); (nb.get(b) || nb.set(b, []).get(b)).push(a); };
+  for (let y = -1; y < H; y++) for (let x = -1; x < W; x++) {
+    const cs = at(x, y) * 8 + at(x + 1, y) * 4 + at(x + 1, y + 1) * 2 + at(x, y + 1); if (cs === 0 || cs === 15) continue;
+    const P = { T: [2 * x + 2, 2 * y + 1], B: [2 * x + 2, 2 * y + 3], L: [2 * x + 1, 2 * y + 2], R: [2 * x + 3, 2 * y + 2] }, s = MS_SEG[cs];
+    for (let i = 0; i < s.length; i += 2) {
+      const a = P[s[i]], b = P[s[i + 1]], ka = key(a[0], a[1]), kb = key(b[0], b[1]);
+      pos.set(ka, a); pos.set(kb, b); link(ka, kb);
+    }
+  }
+  const loops = [], seen = new Set();
+  for (const k0 of nb.keys()) {
+    if (seen.has(k0)) continue;
+    const pts = []; let prev = -1, cur = k0;
+    while (cur !== undefined && !seen.has(cur)) {
+      seen.add(cur); const p = pos.get(cur); pts.push(p[0] / 2, p[1] / 2);
+      const n = nb.get(cur), nx = n[0] !== prev ? n[0] : n[1]; prev = cur; cur = nx;
+    }
+    if (pts.length >= 6) loops.push(simplifyLoop(pts, 0.4));
+  }
+  return loops;
+}
+function simplifyLoop(p, eps) {
+  const n = p.length / 2, keep = new Uint8Array(n + 1), px = i => p[(i % n) * 2], py = i => p[(i % n) * 2 + 1];
+  keep[0] = keep[n] = 1;
+  const st = [0, n];
+  while (st.length) {
+    const b = st.pop(), a = st.pop(); if (b - a < 2) continue;
+    const ax = px(a), ay = py(a), dx = px(b) - ax, dy = py(b) - ay, L = Math.hypot(dx, dy) || 1;
+    let best = -1, bi = -1;
+    for (let i = a + 1; i < b; i++) { const e = Math.abs((px(i) - ax) * dy - (py(i) - ay) * dx) / L; if (e > best) { best = e; bi = i; } }
+    if (best > eps || a === 0 && b === n) { keep[bi] = 1; st.push(a, bi, bi, b); }
+  }
+  const out = []; for (let i = 0; i < n; i++) if (keep[i]) out.push(p[i * 2], p[i * 2 + 1]);
+  return out;
+}
+// Glatter geschlossener Pfad: flache Knicke werden zur Kurve, echte Ecken nur leicht gerundet
+function loopPath(q, p, sx, sy) {
+  const n = p.length / 2; if (n < 3) return;
+  const X = i => p[((i + n) % n) * 2] * sx - OX, Y = i => p[((i + n) % n) * 2 + 1] * sy - OY;
+  const cr = 1.5 * Math.min(sx, sy);
+  const pt = i => {
+    const x = X(i), y = Y(i), ax = X(i - 1) - x, ay = Y(i - 1) - y, bx = X(i + 1) - x, by = Y(i + 1) - y;
+    const la = Math.hypot(ax, ay) || 1e-9, lb = Math.hypot(bx, by) || 1e-9, cos = -(ax * bx + ay * by) / (la * lb);
+    const soft = cos > 0.82, ra = soft ? la / 2 : Math.min(cr, la / 2), rb = soft ? lb / 2 : Math.min(cr, lb / 2);
+    return [x + ax / la * ra, y + ay / la * ra, x, y, x + bx / lb * rb, y + by / lb * rb];
+  };
+  const v0 = pt(0); q.moveTo(v0[0], v0[1]); q.quadraticCurveTo(v0[2], v0[3], v0[4], v0[5]);
+  for (let i = 1; i < n; i++) { const v = pt(i); q.lineTo(v[0], v[1]); q.quadraticCurveTo(v[2], v[3], v[4], v[5]); }
+  q.closePath();
+}
+function fillPath(it, im) {
+  let L = FILLV.get(it.lid);
+  if (!L) { try { L = traceMask(im); } catch (e) { L = []; } FILLV.set(it.lid, L); }
+  if (!L.length) return null;
+  return geo(it, 'fp', () => { const q = new Path2D(), sx = it.w / im.naturalWidth, sy = it.h / im.naturalHeight; for (const l of L) loopPath(q, l, sx, sy); return q; });
+}
+
 /* ---------------- Zeichnen eines Objekts ---------------- */
 const RENDER = {
   stroke(c, it, k, sc) { (BR[it.b] || BR.pen).draw(c, it, k, sc); },
@@ -840,6 +909,7 @@ const RENDER = {
   },
   img(c, it) {
     const im = imgFor(it);
+    if (im.complete && im.naturalWidth && it.fillCol) { const p = fillPath(it, im); if (p) { c.fillStyle = it.fillCol; c.fill(p, 'evenodd'); return; } }
     if (im.complete && im.naturalWidth) { c.imageSmoothingQuality = 'high'; c.drawImage(im, -OX, -OY, it.w, it.h); }
     else { c.fillStyle = 'rgba(128,128,128,.25)'; c.fillRect(-OX, -OY, it.w, it.h); }
   }
