@@ -385,8 +385,9 @@ input,textarea,select{font:inherit;color:inherit}
    1.6.2 Keine Verpixelung beim Hineinzoomen (Papierstruktur passt sich der Zoomstufe an, präzise Kanten bei starker Vergrößerung)
    1.6.3 Füllungen werden als glatte Umrisse gezeichnet statt als Pixelbild (auch bestehende)
    1.7.0 Texte bearbeiten (Text-Werkzeug antippen oder Stift in der Auswahl-Leiste); Farbwahl färbt Auswahl und Text sofort um
-   1.7.1 Text-Werkzeug: vorhandenen Text ziehen verschiebt ihn */
-const VERSION = '1.7.1';
+   1.7.1 Text-Werkzeug: vorhandenen Text ziehen verschiebt ihn
+   1.7.2 Kein Ruckeln bei sehr starker Vergrößerung (nur der sichtbare Teil großer Striche/Füllungen wird aufgebaut) */
+const VERSION = '1.7.2';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const P2 = x => Math.pow(2, x);
@@ -605,7 +606,8 @@ function outline(pts, rf) {
   }
   return p;
 }
-function smoothPath(pts) {
+function smoothPath(pts, pad) {
+  if (CR && pts.length > 6) return smoothPathNear(pts, pad || 0);
   const p = new Path2D(), n = pts.length / 3, ox = OX, oy = OY;
   p.moveTo(pts[0] - ox, pts[1] - oy);
   if (n === 1) { p.lineTo(pts[0] + 0.01 - ox, pts[1] - oy); return p; }
@@ -616,9 +618,43 @@ function smoothPath(pts) {
   p.lineTo(pts[(n - 1) * 3] - ox, pts[(n - 1) * 3 + 1] - oy);
   return p;
 }
+function smoothPathNear(pts, pad) {
+  const p = new Path2D(), n = pts.length / 3, ox = OX, oy = OY, x0 = CR[0] - pad, y0 = CR[1] - pad, x1 = CR[2] + pad, y1 = CR[3] + pad;
+  const vis = j => { const ax = pts[j * 3], ay = pts[j * 3 + 1], bx = pts[j * 3 + 3], by = pts[j * 3 + 4]; return Math.max(ax, bx) >= x0 && Math.min(ax, bx) <= x1 && Math.max(ay, by) >= y0 && Math.min(ay, by) <= y1; };
+  for (let j = 0; j < n - 1;) {
+    if (!vis(j)) { j++; continue; }
+    let e = j; while (e < n - 1 && vis(e)) e++;
+    p.moveTo(pts[j * 3] - ox, pts[j * 3 + 1] - oy);
+    for (let i = j + 1; i < e; i++) { const x = pts[i * 3] - ox, y = pts[i * 3 + 1] - oy; p.quadraticCurveTo(x, y, (x + pts[i * 3 + 3] - ox) / 2, (y + pts[i * 3 + 4] - oy) / 2); }
+    p.lineTo(pts[e * 3] - ox, pts[e * 3 + 1] - oy);
+    j = e;
+  }
+  return p;
+}
+// Polygon (flach [x,y,…]) auf Rechteck r zuschneiden (Sutherland-Hodgman)
+function clipPoly(p, r) {
+  let bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
+  for (let i = 0; i < p.length; i += 2) { if (p[i] < bx0) bx0 = p[i]; if (p[i] > bx1) bx1 = p[i]; if (p[i + 1] < by0) by0 = p[i + 1]; if (p[i + 1] > by1) by1 = p[i + 1]; }
+  if (bx0 >= r[0] && bx1 <= r[2] && by0 >= r[1] && by1 <= r[3]) return p;
+  if (bx1 < r[0] || bx0 > r[2] || by1 < r[1] || by0 > r[3]) return [];
+  let out = p;
+  for (let e = 0; e < 4 && out.length; e++) {
+    const inp = out, n = inp.length / 2, ax = e < 2, lim = r[[0, 2, 1, 3][e]], lo = e % 2 === 0;
+    const ins = (x, y) => { const v = ax ? x : y; return lo ? v >= lim : v <= lim; };
+    const cut = (px, py, x, y) => { if (ax) { const t = (lim - px) / (x - px); out.push(lim, py + (y - py) * t); } else { const t = (lim - py) / (y - py); out.push(px + (x - px) * t, lim); } };
+    out = [];
+    let px = inp[n * 2 - 2], py = inp[n * 2 - 1], pin = ins(px, py);
+    for (let i = 0; i < n; i++) {
+      const x = inp[i * 2], y = inp[i * 2 + 1], cin = ins(x, y);
+      if (cin) { if (!pin) cut(px, py, x, y); out.push(x, y); } else if (pin) cut(px, py, x, y);
+      px = x; py = y; pin = cin;
+    }
+  }
+  return out;
+}
 /* Starke Vergrößerung: Path2D speichert nur Float32, Kanten würden treppig. Dann wird die Geometrie
    relativ zu einem Punkt (OX,OY) nahe der Bildschirmmitte aufgebaut (eigener Cache je Versatz OTAG). */
-let OX = 0, OY = 0, OTAG = '';
+let OX = 0, OY = 0, OTAG = '', CR = null; // CR: Rechteck (lokal), außerhalb dessen nichts aufgebaut wird
 function geoAbs(it, key, fn) { if (!it._g) it._g = {}; return it._g[key] || (it._g[key] = fn()); }
 function geo(it, key, fn) {
   if (!OTAG) return geoAbs(it, key, fn);
@@ -626,7 +662,7 @@ function geo(it, key, fn) {
   let d = it._g.$d; if (!d || d.tag !== OTAG) d = it._g.$d = { tag: OTAG, g: {} };
   return d.g[key] || (d.g[key] = fn());
 }
-function lineStroke(c, it, w, cap) { c.lineWidth = w; c.lineCap = cap || 'round'; c.lineJoin = 'round'; c.strokeStyle = it.col; c.stroke(geo(it, 'sp', () => smoothPath(it.pts))); }
+function lineStroke(c, it, w, cap) { c.lineWidth = w; c.lineCap = cap || 'round'; c.lineJoin = 'round'; c.strokeStyle = it.col; c.stroke(geo(it, 'sp', () => smoothPath(it.pts, it.w * 3))); }
 /* perfect-freehand 1.2.2 – MIT License, Copyright (c) 2021 Stephen Ruiz Ltd (github.com/steveruizok/perfect-freehand) */
 const PF = (() => { function $(e,t,u,x=h=>h){return e*x(.5-t*(.5-u))}function se(e){return[-e[0],-e[1]]}function l(e,t){return[e[0]+t[0],e[1]+t[1]]}function a(e,t){return[e[0]-t[0],e[1]-t[1]]}function b(e,t){return[e[0]*t,e[1]*t]}function he(e,t){return[e[0]/t,e[1]/t]}function R(e){return[e[1],-e[0]]}function B(e,t){return e[0]*t[0]+e[1]*t[1]}function ue(e,t){return e[0]===t[0]&&e[1]===t[1]}function ge(e){return Math.hypot(e[0],e[1])}function de(e){return e[0]*e[0]+e[1]*e[1]}function A(e,t){return de(a(e,t))}function G(e){return he(e,ge(e))}function ie(e,t){return Math.hypot(e[1]-t[1],e[0]-t[0])}function L(e,t,u){let x=Math.sin(u),h=Math.cos(u),y=e[0]-t[0],n=e[1]-t[1],f=y*h-n*x,d=y*x+n*h;return[f+t[0],d+t[1]]}function K(e,t,u){return l(e,b(a(t,e),u))}function ee(e,t,u){return l(e,b(t,u))}var{min:C,PI:xe}=Math,pe=.275,V=xe+1e-4;function ce(e,t={}){let{size:u=16,smoothing:x=.5,thinning:h=.5,simulatePressure:y=!0,easing:n=r=>r,start:f={},end:d={},last:D=!1}=t,{cap:S=!0,easing:j=r=>r*(2-r)}=f,{cap:q=!0,easing:c=r=>--r*r*r+1}=d;if(e.length===0||u<=0)return[];let p=e[e.length-1].runningLength,g=f.taper===!1?0:f.taper===!0?Math.max(u,p):f.taper,T=d.taper===!1?0:d.taper===!0?Math.max(u,p):d.taper,te=Math.pow(u*x,2),_=[],M=[],H=e.slice(0,10).reduce((r,i)=>{let o=i.pressure;if(y){let s=C(1,i.distance/u),W=C(1,1-s);o=C(1,r+(W-r)*(s*pe))}return(r+o)/2},e[0].pressure),m=$(u,h,e[e.length-1].pressure,n),U,X=e[0].vector,z=e[0].point,F=z,O=z,E=F,J=!1;for(let r=0;r<e.length;r++){let{pressure:i}=e[r],{point:o,vector:s,distance:W,runningLength:I}=e[r];if(r<e.length-1&&p-I<3)continue;if(h){if(y){let v=C(1,W/u),Z=C(1,1-v);i=C(1,H+(Z-H)*(v*pe))}m=$(u,h,i,n)}else m=u/2;U===void 0&&(U=m);let le=I<g?j(I/g):1,fe=p-I<T?c((p-I)/T):1;m=Math.max(.01,m*Math.min(le,fe));let re=(r<e.length-1?e[r+1]:e[r]).vector,Y=r<e.length-1?B(s,re):1,be=B(s,X)<0&&!J,ne=Y!==null&&Y<0;if(be||ne){let v=b(R(X),m);for(let Z=1/13,w=0;w<=1;w+=Z)O=L(a(o,v),o,V*w),_.push(O),E=L(l(o,v),o,V*-w),M.push(E);z=O,F=E,ne&&(J=!0);continue}if(J=!1,r===e.length-1){let v=b(R(s),m);_.push(a(o,v)),M.push(l(o,v));continue}let oe=b(R(K(re,s,Y)),m);O=a(o,oe),(r<=1||A(z,O)>te)&&(_.push(O),z=O),E=l(o,oe),(r<=1||A(F,E)>te)&&(M.push(E),F=E),H=i,X=s}let P=e[0].point.slice(0,2),k=e.length>1?e[e.length-1].point.slice(0,2):l(e[0].point,[1,1]),Q=[],N=[];if(e.length===1){if(!(g||T)||D){let r=ee(P,G(R(a(P,k))),-(U||m)),i=[];for(let o=1/13,s=o;s<=1;s+=o)i.push(L(r,P,V*2*s));return i}}else{if(!(g||T&&e.length===1))if(S)for(let i=1/13,o=i;o<=1;o+=i){let s=L(M[0],P,V*o);Q.push(s)}else{let i=a(_[0],M[0]),o=b(i,.5),s=b(i,.51);Q.push(a(P,o),a(P,s),l(P,s),l(P,o))}let r=R(se(e[e.length-1].vector));if(T||g&&e.length===1)N.push(k);else if(q){let i=ee(k,r,m);for(let o=1/29,s=o;s<1;s+=o)N.push(L(i,k,V*3*s))}else N.push(l(k,b(r,m)),l(k,b(r,m*.99)),a(k,b(r,m*.99)),a(k,b(r,m)))}return _.concat(N,M.reverse(),Q)}function me(e,t={}){var q;let{streamline:u=.5,size:x=16,last:h=!1}=t;if(e.length===0)return[];let y=.15+(1-u)*.85,n=Array.isArray(e[0])?e:e.map(({x:c,y:p,pressure:g=.5})=>[c,p,g]);if(n.length===2){let c=n[1];n=n.slice(0,-1);for(let p=1;p<5;p++)n.push(K(n[0],c,p/4))}n.length===1&&(n=[...n,[...l(n[0],[1,1]),...n[0].slice(2)]]);let f=[{point:[n[0][0],n[0][1]],pressure:n[0][2]>=0?n[0][2]:.25,vector:[1,1],distance:0,runningLength:0}],d=!1,D=0,S=f[0],j=n.length-1;for(let c=1;c<n.length;c++){let p=h&&c===j?n[c].slice(0,2):K(S.point,n[c],y);if(ue(S.point,p))continue;let g=ie(p,S.point);if(D+=g,c<j&&!d){if(D<x)continue;d=!0}S={point:p,pressure:n[c][2]>=0?n[c][2]:.5,vector:G(a(S.point,p)),distance:g,runningLength:D},f.push(S)}return f[0].vector=((q=f[1])==null?void 0:q.vector)||[0,0],f}function ae(e,t={}){return ce(me(e,t),t)}var _e=ae; return { getStroke: ae }; })();
 
@@ -687,13 +723,17 @@ function texPaint(c, p, kind, col, a, k) {
   c.globalAlpha = base;
 }
 function pfPath(it, o) {
-  const p = it.pts, n = p.length / 3, pts = [];
-  for (let i = 0; i < n; i++) pts.push([p[i * 3], p[i * 3 + 1], p[i * 3 + 2]]);
-  const ol = geoAbs(it, 'ol', () => PF.getStroke(pts, Object.assign({ size: it.w, thinning: .5, smoothing: .5, streamline: .25, simulatePressure: false, last: !it._live }, o)));
-  const q = new Path2D(), ox = OX, oy = OY;
-  if (!ol.length) return q;
-  q.moveTo(ol[0][0] - ox, ol[0][1] - oy);
-  for (let i = 1; i < ol.length; i++) { const a = ol[i], b = ol[(i + 1) % ol.length]; q.quadraticCurveTo(a[0] - ox, a[1] - oy, (a[0] + b[0]) / 2 - ox, (a[1] + b[1]) / 2 - oy); }
+  let f = geoAbs(it, 'olf', () => {
+    const p = it.pts, n = p.length / 3, pts = [];
+    for (let i = 0; i < n; i++) pts.push([p[i * 3], p[i * 3 + 1], p[i * 3 + 2]]);
+    const ol = PF.getStroke(pts, Object.assign({ size: it.w, thinning: .5, smoothing: .5, streamline: .25, simulatePressure: false, last: !it._live }, o));
+    const a = []; for (const v of ol) a.push(v[0], v[1]); return a;
+  });
+  if (CR) f = clipPoly(f, CR);
+  const q = new Path2D(), ox = OX, oy = OY, n = f.length / 2;
+  if (n < 2) return q;
+  q.moveTo(f[0] - ox, f[1] - oy);
+  for (let i = 1; i < n; i++) { const j = (i + 1) % n; q.quadraticCurveTo(f[i * 2] - ox, f[i * 2 + 1] - oy, (f[i * 2] + f[j * 2]) / 2 - ox, (f[i * 2 + 1] + f[j * 2 + 1]) / 2 - oy); }
   q.closePath();
   return q;
 }
@@ -753,7 +793,7 @@ const BR = {
     c.shadowColor = it.col; c.shadowBlur = Math.min(200, it.w * 1.4 * sc);
     lineStroke(c, it, it.w);
     c.shadowBlur = 0; c.globalAlpha *= 0.9;
-    c.lineWidth = it.w * 0.35; c.strokeStyle = '#ffffff'; c.stroke(geo(it, 'sp', () => smoothPath(it.pts)));
+    c.lineWidth = it.w * 0.35; c.strokeStyle = '#ffffff'; c.stroke(geo(it, 'sp', () => smoothPath(it.pts, it.w * 3)));
   } },
   rainbow: { n: 'Regenbogen', pad: 1, draw(c, it) {
     const pts = it.pts, n = pts.length / 3;
@@ -892,7 +932,7 @@ function fillPath(it, im) {
   let L = FILLV.get(it.lid);
   if (!L) { try { L = traceMask(im); } catch (e) { L = []; } FILLV.set(it.lid, L); }
   if (!L.length) return null;
-  return geo(it, 'fp', () => { const q = new Path2D(), sx = it.w / im.naturalWidth, sy = it.h / im.naturalHeight; for (const l of L) loopPath(q, l, sx, sy); return q; });
+  return geo(it, 'fp', () => { const q = new Path2D(), sx = it.w / im.naturalWidth, sy = it.h / im.naturalHeight; const r = CR && [CR[0] / sx, CR[1] / sy, CR[2] / sx, CR[3] / sy]; for (const l of L) { const lp = r ? clipPoly(l, r) : l; if (lp.length >= 6) loopPath(q, lp, sx, sy); } return q; });
 }
 
 /* ---------------- Zeichnen eines Objekts ---------------- */
@@ -926,11 +966,12 @@ function drawItem(c, it, f, dpr) {
     // Versatz auf ein Raster (Zweierpotenz ~ Bildschirmgröße) gerastet, damit der Pfad-Cache eine Weile hält
     const g = P2(Math.ceil(Math.log2(Math.max(S.W, S.H) / k)));
     OX = Math.round((S.W / 2 - b[4]) / k / g) * g; OY = Math.round((S.H / 2 - b[5]) / k / g) * g; OTAG = g + ':' + OX + ':' + OY;
+    CR = [OX - 2 * g, OY - 2 * g, OX + 2 * g, OY + 2 * g];
   }
   c.save();
   c.setTransform(s, 0, 0, s, dpr * (b[4] + OX * k), dpr * (b[5] + OY * k));
   c.globalAlpha = (it.op ?? 100) / 100;
-  try { RENDER[it.t](c, it, k, s); } finally { OX = OY = 0; OTAG = ''; }
+  try { RENDER[it.t](c, it, k, s); } finally { OX = OY = 0; OTAG = ''; CR = null; }
   c.restore();
 }
 function calcBB(it) {
