@@ -339,8 +339,9 @@ input,textarea,select{font:inherit;color:inherit}
 /* Versionen: MAJOR.MINOR.PATCH – PATCH = Fehler behoben, MINOR = neue Funktion, MAJOR = große Umstellung
    1.0.0 erste Version · 1.1.0 Einstellung „Nur mit Stift zeichnen“ · 1.2.0 Abtauchen: weiter herauszoomen, Versionsanzeige
    1.3.0 Herunterziehen auf dem Startbildschirm sucht nach Updates
-   1.4.0 Füllwerkzeug, Pinsel-Auswahl repariert */
-const VERSION = '1.4.0';
+   1.4.0 Füllwerkzeug, Pinsel-Auswahl repariert
+   1.4.1 Abtauchen: außerhalb der Leinwand wird nichts gezeichnet */
+const VERSION = '1.4.1';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const P2 = x => Math.pow(2, x);
@@ -809,12 +810,27 @@ function drawBg() {
     }
   }
 }
+// Abtauchen: Rechteck der Leinwand auf dem Bildschirm (null = kein Rand sichtbar)
+function frameRect() {
+  const d = S.doc; if (!d || d.mode !== 'in') return null;
+  const f = fNow(), ws = P2(S.cam.e), x = S.W / 2 + (S.origin[0] - S.cam.x) * f, y = S.H / 2 + (S.origin[1] - S.cam.y) * f;
+  const hw = d.fw / 2 * ws, hh = d.fh / 2 * ws;
+  if (!isFinite(hw) || !isFinite(x) || hw >= 1e7) return null;
+  return [x - hw, y - hh, x + hw, y + hh];
+}
+function clipFrame(c, sc) {
+  const r = frameRect(); c.save(); if (!r) return;
+  c.setTransform(sc, 0, 0, sc, 0, 0); c.beginPath(); c.rect(r[0], r[1], r[2] - r[0], r[3] - r[1]); c.clip();
+}
+function inFrame(x, y) { const r = frameRect(); return !r || (x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3]); }
 function drawMain() {
   S.dMain = false;
   const c = mainX; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, mainC.width, mainC.height);
   const f = fNow();
+  clipFrame(c, S.dpr);
   for (const it of S.items) drawItem(c, it, f, S.dpr);
   if (S.live && S.live.b === 'erase') drawItem(c, S.live, f, S.dpr);
+  c.restore();
 }
 function selBox() {
   const f = fNow(); let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -825,7 +841,7 @@ function drawOver() {
   S.dOver = false;
   const c = overX, dpr = S.dpr; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, overC.width, overC.height);
   const f = fNow();
-  if (S.live && S.live.b !== 'erase') drawItem(c, S.live, f, dpr);
+  if (S.live && S.live.b !== 'erase') { clipFrame(c, dpr); drawItem(c, S.live, f, dpr); c.restore(); }
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
   const acc = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#127a82';
   if (S.sel.size) {
@@ -1227,6 +1243,7 @@ function pressureOf(a, x, y, e) {
 function startAct(e, x, y) {
   const type = e.pointerType, id = e.pointerId, t0 = performance.now();
   const tool = S.tool;
+  if (['brush', 'eraser', 'shape', 'text', 'fill'].includes(tool) && !inFrame(x, y)) { toast('Außerhalb der Leinwand kann man nicht zeichnen'); return; }
   if (tool === 'brush' || (tool === 'eraser' && S.eraser === 'pix')) {
     const [rx, ry] = s2r(x, y);
     const b = tool === 'eraser' ? 'erase' : S.brush;
@@ -1477,6 +1494,8 @@ async function fillAt(sx, sy) {
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
   const c = cv.getContext('2d', { willReadFrequently: true });
   const f = fNow(); for (const it of S.items) drawItem(c, it, f, q);
+  const fr = frameRect();
+  if (fr) { c.setTransform(q, 0, 0, q, 0, 0); c.fillStyle = 'rgb(1,2,3)'; c.beginPath(); c.rect(-10, -10, S.W + 20, S.H + 20); c.rect(fr[0], fr[1], fr[2] - fr[0], fr[3] - fr[1]); c.fill('evenodd'); }
   const d = c.getImageData(0, 0, w, h).data;
   const x0 = Math.min(w - 1, Math.floor(sx * q)), y0 = Math.min(h - 1, Math.floor(sy * q)), si = (y0 * w + x0) * 4;
   const sr = d[si], sg = d[si + 1], sbb = d[si + 2], sa = d[si + 3], TOL = 48, empty = sa < 24;
