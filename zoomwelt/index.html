@@ -390,8 +390,9 @@ input,textarea,select{font:inherit;color:inherit}
    1.7.2 Kein Ruckeln bei sehr starker Vergrößerung (nur der sichtbare Teil großer Striche/Füllungen wird aufgebaut)
    1.7.3 Schneller bei starker Vergrößerung: Papierstruktur in einem Durchgang, Neon-Leuchten begrenzt, nur sichtbarer Text; „Ruckeln untersuchen“ im Menü
    1.7.4 Flüssiges Zoomen auch bei aufwendigen Bildern (während der Bewegung Schnappschuss, danach scharf)
-   1.7.5 Große Formen bei starker Vergrößerung zugeschnitten; Messung startet bei starkem Ruckeln automatisch */
-const VERSION = '1.7.5';
+   1.7.5 Große Formen bei starker Vergrößerung zugeschnitten; Messung startet bei starkem Ruckeln automatisch
+   1.7.6 Radierer, Filzstift, Textmarker und Neon bei starker Vergrößerung schnell (Safari); echte Zeichendauer wird gemessen */
+const VERSION = '1.7.6';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const P2 = x => Math.pow(2, x);
@@ -666,7 +667,57 @@ function geo(it, key, fn) {
   let d = it._g.$d; if (!d || d.tag !== OTAG) d = it._g.$d = { tag: OTAG, g: {} };
   return d.g[key] || (d.g[key] = fn());
 }
-function lineStroke(c, it, w, cap) { c.lineWidth = w; c.lineCap = cap || 'round'; c.lineJoin = 'round'; c.strokeStyle = it.col; c.stroke(geo(it, 'sp', () => smoothPath(it.pts, it.w * 3))); }
+// Polygon an der Halbebene (x-px, y-py)·(nx, ny) >= 0 abschneiden
+function clipHalf(a, px, py, nx, ny) {
+  const n = a.length / 2, out = [], d = i => (a[i * 2] - px) * nx + (a[i * 2 + 1] - py) * ny;
+  for (let i = 0; i < n; i++) {
+    const j = (i + n - 1) % n, di = d(i), dj = d(j);
+    if (di >= 0) { if (dj < 0) { const t = dj / (dj - di); out.push(a[j * 2] + (a[i * 2] - a[j * 2]) * t, a[j * 2 + 1] + (a[i * 2 + 1] - a[j * 2 + 1]) * t); } out.push(a[i * 2], a[i * 2 + 1]); }
+    else if (dj >= 0) { const t = dj / (dj - di); out.push(a[j * 2] + (a[i * 2] - a[j * 2]) * t, a[j * 2 + 1] + (a[i * 2 + 1] - a[j * 2 + 1]) * t); }
+  }
+  return out;
+}
+function widePath(it, w, cap) {
+  return geo(it, 'w' + w + (cap || ''), () => {
+    const p = it.pts, n = p.length / 3, r = w / 2, R = CR, q = new Path2D(), round = cap !== 'butt';
+    // gerade Enden: alles hinter den Endkanten abschneiden (Halbebenen an Anfang und Ende)
+    const H = [];
+    if (!round && n > 1) for (const [i, j] of [[0, 1], [n - 1, n - 2]]) { const dx = p[j * 3] - p[i * 3], dy = p[j * 3 + 1] - p[i * 3 + 1], L = Math.hypot(dx, dy) || 1; H.push([p[i * 3], p[i * 3 + 1], dx / L, dy / L]); }
+    const inH = (x, y) => H.every(h => (x - h[0]) * h[2] + (y - h[1]) * h[3] >= 0);
+    const add = a => {
+      for (const h of H) a = clipHalf(a, h[0], h[1], h[2], h[3]);
+      if (a.length < 6) return;
+      let ar = 0; for (let i = 0; i < a.length; i += 2) { const j = (i + 2) % a.length; ar += a[i] * a[j + 1] - a[j] * a[i + 1]; }
+      q.moveTo(a[0] - OX, a[1] - OY);
+      if (ar >= 0) for (let i = 2; i < a.length; i += 2) q.lineTo(a[i] - OX, a[i + 1] - OY);
+      else for (let i = a.length - 2; i >= 2; i -= 2) q.lineTo(a[i] - OX, a[i + 1] - OY);
+      q.closePath();
+    };
+    const all = () => { const z = new Path2D(); z.rect(R[0] - OX, R[1] - OY, R[2] - R[0], R[3] - R[1]); return z; };
+    const near = (x0, y0, x1, y1) => x1 >= R[0] && x0 <= R[2] && y1 >= R[1] && y0 <= R[3];
+    const dseg = (px, py, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy, u = L ? clamp(((px - ax) * dx + (py - ay) * dy) / L, 0, 1) : 0; return Math.hypot(px - ax - u * dx, py - ay - u * dy); };
+    const covers = (ax, ay, bx, by) => inH(R[0], R[1]) && inH(R[2], R[1]) && inH(R[0], R[3]) && inH(R[2], R[3]) && dseg(R[0], R[1], ax, ay, bx, by) <= r && dseg(R[2], R[1], ax, ay, bx, by) <= r && dseg(R[0], R[3], ax, ay, bx, by) <= r && dseg(R[2], R[3], ax, ay, bx, by) <= r;
+    const N = clamp(Math.ceil(Math.PI * Math.sqrt(2 * r * DS)), 12, 8192);
+    for (let i = 0; i < n; i++) {
+      const x = p[i * 3], y = p[i * 3 + 1], end = i === 0 || i === n - 1;
+      if ((round || !end) && near(x - r, y - r, x + r, y + r)) {
+        if (covers(x, y, x, y)) return all();
+        const a = []; for (let j = 0; j < N; j++) { const t = j / N * Math.PI * 2; a.push(x + Math.cos(t) * r, y + Math.sin(t) * r); }
+        add(clipPoly(a, R));
+      }
+      if (i === 0) continue;
+      const ax = p[i * 3 - 3], ay = p[i * 3 - 2], dx = x - ax, dy = y - ay, L = Math.hypot(dx, dy);
+      if (L < 1e-9 || !near(Math.min(ax, x) - r, Math.min(ay, y) - r, Math.max(ax, x) + r, Math.max(ay, y) + r)) continue;
+      if (covers(ax, ay, x, y)) return all();
+      const nx = -dy / L * r, ny = dx / L * r;
+      add(clipPoly([ax + nx, ay + ny, x + nx, y + ny, x - nx, y - ny, ax - nx, ay - ny], R));
+    }
+    return q;
+  });
+}
+function lineStroke(c, it, w, cap) {
+  if (CR) { c.fillStyle = it.col; c.fill(widePath(it, w, cap)); return; }
+  c.lineWidth = w; c.lineCap = cap || 'round'; c.lineJoin = 'round'; c.strokeStyle = it.col; c.stroke(geo(it, 'sp', () => smoothPath(it.pts, it.w * 3))); }
 /* perfect-freehand 1.2.2 – MIT License, Copyright (c) 2021 Stephen Ruiz Ltd (github.com/steveruizok/perfect-freehand) */
 const PF = (() => { function $(e,t,u,x=h=>h){return e*x(.5-t*(.5-u))}function se(e){return[-e[0],-e[1]]}function l(e,t){return[e[0]+t[0],e[1]+t[1]]}function a(e,t){return[e[0]-t[0],e[1]-t[1]]}function b(e,t){return[e[0]*t,e[1]*t]}function he(e,t){return[e[0]/t,e[1]/t]}function R(e){return[e[1],-e[0]]}function B(e,t){return e[0]*t[0]+e[1]*t[1]}function ue(e,t){return e[0]===t[0]&&e[1]===t[1]}function ge(e){return Math.hypot(e[0],e[1])}function de(e){return e[0]*e[0]+e[1]*e[1]}function A(e,t){return de(a(e,t))}function G(e){return he(e,ge(e))}function ie(e,t){return Math.hypot(e[1]-t[1],e[0]-t[0])}function L(e,t,u){let x=Math.sin(u),h=Math.cos(u),y=e[0]-t[0],n=e[1]-t[1],f=y*h-n*x,d=y*x+n*h;return[f+t[0],d+t[1]]}function K(e,t,u){return l(e,b(a(t,e),u))}function ee(e,t,u){return l(e,b(t,u))}var{min:C,PI:xe}=Math,pe=.275,V=xe+1e-4;function ce(e,t={}){let{size:u=16,smoothing:x=.5,thinning:h=.5,simulatePressure:y=!0,easing:n=r=>r,start:f={},end:d={},last:D=!1}=t,{cap:S=!0,easing:j=r=>r*(2-r)}=f,{cap:q=!0,easing:c=r=>--r*r*r+1}=d;if(e.length===0||u<=0)return[];let p=e[e.length-1].runningLength,g=f.taper===!1?0:f.taper===!0?Math.max(u,p):f.taper,T=d.taper===!1?0:d.taper===!0?Math.max(u,p):d.taper,te=Math.pow(u*x,2),_=[],M=[],H=e.slice(0,10).reduce((r,i)=>{let o=i.pressure;if(y){let s=C(1,i.distance/u),W=C(1,1-s);o=C(1,r+(W-r)*(s*pe))}return(r+o)/2},e[0].pressure),m=$(u,h,e[e.length-1].pressure,n),U,X=e[0].vector,z=e[0].point,F=z,O=z,E=F,J=!1;for(let r=0;r<e.length;r++){let{pressure:i}=e[r],{point:o,vector:s,distance:W,runningLength:I}=e[r];if(r<e.length-1&&p-I<3)continue;if(h){if(y){let v=C(1,W/u),Z=C(1,1-v);i=C(1,H+(Z-H)*(v*pe))}m=$(u,h,i,n)}else m=u/2;U===void 0&&(U=m);let le=I<g?j(I/g):1,fe=p-I<T?c((p-I)/T):1;m=Math.max(.01,m*Math.min(le,fe));let re=(r<e.length-1?e[r+1]:e[r]).vector,Y=r<e.length-1?B(s,re):1,be=B(s,X)<0&&!J,ne=Y!==null&&Y<0;if(be||ne){let v=b(R(X),m);for(let Z=1/13,w=0;w<=1;w+=Z)O=L(a(o,v),o,V*w),_.push(O),E=L(l(o,v),o,V*-w),M.push(E);z=O,F=E,ne&&(J=!0);continue}if(J=!1,r===e.length-1){let v=b(R(s),m);_.push(a(o,v)),M.push(l(o,v));continue}let oe=b(R(K(re,s,Y)),m);O=a(o,oe),(r<=1||A(z,O)>te)&&(_.push(O),z=O),E=l(o,oe),(r<=1||A(F,E)>te)&&(M.push(E),F=E),H=i,X=s}let P=e[0].point.slice(0,2),k=e.length>1?e[e.length-1].point.slice(0,2):l(e[0].point,[1,1]),Q=[],N=[];if(e.length===1){if(!(g||T)||D){let r=ee(P,G(R(a(P,k))),-(U||m)),i=[];for(let o=1/13,s=o;s<=1;s+=o)i.push(L(r,P,V*2*s));return i}}else{if(!(g||T&&e.length===1))if(S)for(let i=1/13,o=i;o<=1;o+=i){let s=L(M[0],P,V*o);Q.push(s)}else{let i=a(_[0],M[0]),o=b(i,.5),s=b(i,.51);Q.push(a(P,o),a(P,s),l(P,s),l(P,o))}let r=R(se(e[e.length-1].vector));if(T||g&&e.length===1)N.push(k);else if(q){let i=ee(k,r,m);for(let o=1/29,s=o;s<1;s+=o)N.push(L(i,k,V*3*s))}else N.push(l(k,b(r,m)),l(k,b(r,m*.99)),a(k,b(r,m*.99)),a(k,b(r,m)))}return _.concat(N,M.reverse(),Q)}function me(e,t={}){var q;let{streamline:u=.5,size:x=16,last:h=!1}=t;if(e.length===0)return[];let y=.15+(1-u)*.85,n=Array.isArray(e[0])?e:e.map(({x:c,y:p,pressure:g=.5})=>[c,p,g]);if(n.length===2){let c=n[1];n=n.slice(0,-1);for(let p=1;p<5;p++)n.push(K(n[0],c,p/4))}n.length===1&&(n=[...n,[...l(n[0],[1,1]),...n[0].slice(2)]]);let f=[{point:[n[0][0],n[0][1]],pressure:n[0][2]>=0?n[0][2]:.25,vector:[1,1],distance:0,runningLength:0}],d=!1,D=0,S=f[0],j=n.length-1;for(let c=1;c<n.length;c++){let p=h&&c===j?n[c].slice(0,2):K(S.point,n[c],y);if(ue(S.point,p))continue;let g=ie(p,S.point);if(D+=g,c<j&&!d){if(D<x)continue;d=!0}S={point:p,pressure:n[c][2]>=0?n[c][2]:.5,vector:G(a(S.point,p)),distance:g,runningLength:D},f.push(S)}return f[0].vector=((q=f[1])==null?void 0:q.vector)||[0,0],f}function ae(e,t={}){return ce(me(e,t),t)}var _e=ae; return { getStroke: ae }; })();
 
@@ -808,7 +859,8 @@ const BR = {
     c.shadowColor = it.col; c.shadowBlur = Math.min(48, it.w * 1.4 * sc);
     lineStroke(c, it, it.w);
     c.shadowBlur = 0; c.globalAlpha *= 0.9;
-    c.lineWidth = it.w * 0.35; c.strokeStyle = '#ffffff'; c.stroke(geo(it, 'sp', () => smoothPath(it.pts, it.w * 3)));
+    if (CR) { c.fillStyle = '#ffffff'; c.fill(widePath(it, it.w * 0.35)); }
+    else { c.lineWidth = it.w * 0.35; c.strokeStyle = '#ffffff'; c.stroke(geo(it, 'sp', () => smoothPath(it.pts, it.w * 3))); }
   } },
   rainbow: { n: 'Regenbogen', pad: 1, draw(c, it) {
     const pts = it.pts, n = pts.length / 3;
@@ -1324,7 +1376,12 @@ function loop(t) {
   }
   if (S.sharp && !S.dMain && t - S.camT > 140) S.dMain = true;
   if (S.dBg) drawBg();
-  if (S.dMain) { const t0 = performance.now(); drawMain(); snapTake(); S.sharp = false; fullAt = t; SNAP.ms = Math.max(SNAP.ms * 0.5, performance.now() - t0); }
+  if (S.dMain) {
+    const t0 = performance.now(); drawMain(); snapTake(); S.sharp = false; fullAt = t;
+    let d = performance.now() - t0;
+    if (t0 - (SNAP.probe || 0) > 1500) { SNAP.probe = t0; try { SNAP.x.getImageData(0, 0, 1, 1); } catch (e) {} d = performance.now() - t0; if (d > 1500) S.slowN = (S.slowN || 0) + 3; }
+    SNAP.ms = Math.max(SNAP.ms * 0.5, d);
+  }
   if (S.dOver) { drawOver(); placeSelbar(); }
   if (S.dRead) updateReadout();
 }
