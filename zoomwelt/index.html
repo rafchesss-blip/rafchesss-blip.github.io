@@ -388,8 +388,9 @@ input,textarea,select{font:inherit;color:inherit}
    1.7.0 Texte bearbeiten (Text-Werkzeug antippen oder Stift in der Auswahl-Leiste); Farbwahl färbt Auswahl und Text sofort um
    1.7.1 Text-Werkzeug: vorhandenen Text ziehen verschiebt ihn
    1.7.2 Kein Ruckeln bei sehr starker Vergrößerung (nur der sichtbare Teil großer Striche/Füllungen wird aufgebaut)
-   1.7.3 Schneller bei starker Vergrößerung: Papierstruktur in einem Durchgang, Neon-Leuchten begrenzt, nur sichtbarer Text; „Ruckeln untersuchen“ im Menü */
-const VERSION = '1.7.3';
+   1.7.3 Schneller bei starker Vergrößerung: Papierstruktur in einem Durchgang, Neon-Leuchten begrenzt, nur sichtbarer Text; „Ruckeln untersuchen“ im Menü
+   1.7.4 Flüssiges Zoomen auch bei aufwendigen Bildern (während der Bewegung Schnappschuss, danach scharf) */
+const VERSION = '1.7.4';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const P2 = x => Math.pow(2, x);
@@ -494,7 +495,7 @@ function rebaseTo(X, Y, P, e) {
   for (const it of S.items) relItem(it);
   if (S.live) relItem(S.live);
   S.origin = absToRel(0n, 0n, 40);
-  S.gcache.clear();
+  S.gcache.clear(); SNAP.ok = false;
   S.dBg = S.dMain = S.dOver = true;
 }
 function camAbs() {
@@ -546,7 +547,7 @@ function clampCam() {
     }
   }
 }
-function camMoved() { S.dBg = S.dMain = S.dOver = S.dRead = true; }
+function camMoved() { S.dBg = S.dCam = S.dOver = S.dRead = true; S.camT = performance.now(); }
 function zoomAt(sx, sy, dE) {
   const ne = clampE(S.cam.e + dE);
   const f0 = fNow();
@@ -1023,7 +1024,7 @@ function resize() {
   S.W = ed.clientWidth || innerWidth; S.H = ed.clientHeight || innerHeight; S.dpr = Math.min(devicePixelRatio || 1, 2.5);
   for (const c of [bgC, mainC, overC]) { c.width = Math.round(S.W * S.dpr); c.height = Math.round(S.H * S.dpr); }
   if (S.doc) { clampCam(); }
-  camMoved();
+  SNAP.ok = false; camMoved();
 }
 addEventListener('resize', () => { if (!$('#editor').hidden) resize(); });
 
@@ -1247,8 +1248,29 @@ function drawOver() {
   }
 }
 
+/* ---------------- Schnappschuss beim Zoomen ----------------
+   Braucht ein Bild zu lange (viele große Strukturstriche o. Ä.), wird während des Zoomens/Verschiebens
+   das letzte fertige Bild nur skaliert/verschoben gezeigt. Sobald die Bewegung ruht, wird scharf neu gezeichnet. */
+const SNAP = { cv: document.createElement('canvas'), ok: false, cx: 0, cy: 0, f: 1, eR: 0, ms: 0 };
+SNAP.x = SNAP.cv.getContext('2d');
+function snapTake() {
+  const s = SNAP;
+  if (s.cv.width !== mainC.width || s.cv.height !== mainC.height) { s.cv.width = mainC.width; s.cv.height = mainC.height; }
+  s.x.setTransform(1, 0, 0, 1, 0, 0); s.x.clearRect(0, 0, s.cv.width, s.cv.height); s.x.drawImage(mainC, 0, 0);
+  s.cx = S.cam.x; s.cy = S.cam.y; s.f = fNow(); s.eR = S.eR; s.ok = true;
+}
+// true = Schnappschuss gezeigt; false = muss richtig gezeichnet werden
+function snapShow() {
+  const s = SNAP; if (!s.ok || s.eR !== S.eR) return false;
+  const f = fNow(), a = f / s.f; if (a > 3 || a < 1 / 3) return false;
+  const ox = S.dpr * (S.W / 2 * (1 - a) + (s.cx - S.cam.x) * f), oy = S.dpr * (S.H / 2 * (1 - a) + (s.cy - S.cam.y) * f);
+  const c = mainX; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, mainC.width, mainC.height);
+  c.imageSmoothingQuality = 'low'; c.setTransform(a, 0, 0, a, ox, oy); c.drawImage(s.cv, 0, 0); c.setTransform(1, 0, 0, 1, 0, 0);
+  return true;
+}
+
 /* ---------------- Hauptschleife ---------------- */
-let lastT = performance.now();
+let lastT = performance.now(), fullAt = 0;
 function loop(t) {
   requestAnimationFrame(loop);
   const dt = Math.min(0.1, (t - lastT) / 1000); lastT = t;
@@ -1266,8 +1288,16 @@ function loop(t) {
     if (S.cam.e === before) stopAuto();
   }
   maybeRebase();
+  // Dauer des letzten scharfen Bildes (bis zum nächsten Frame, damit auch die Grafik-Arbeit zählt)
+  if (fullAt) { SNAP.ms = SNAP.ms ? SNAP.ms * 0.5 + (t - fullAt) * 0.5 : t - fullAt; fullAt = 0; }
+  if (S.dCam) {
+    S.dCam = false;
+    const busy = S.live || (S.act && S.act.kind !== 'band');
+    if (!S.dMain && !busy && SNAP.ms > 45 && snapShow()) S.sharp = true; else S.dMain = true;
+  }
+  if (S.sharp && !S.dMain && t - S.camT > 140) S.dMain = true;
   if (S.dBg) drawBg();
-  if (S.dMain) drawMain();
+  if (S.dMain) { const t0 = performance.now(); drawMain(); snapTake(); S.sharp = false; fullAt = t; SNAP.ms = Math.max(SNAP.ms * 0.5, performance.now() - t0); }
   if (S.dOver) { drawOver(); placeSelbar(); }
   if (S.dRead) updateReadout();
 }
