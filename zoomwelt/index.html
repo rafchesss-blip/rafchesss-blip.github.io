@@ -273,6 +273,7 @@ input,textarea,select{font:inherit;color:inherit}
     <button class="mi" id="homeBtn"></button>
     <button class="mi" id="pngBtn"></button>
     <button class="mi" id="renameBtn"></button>
+    <button class="mi" id="perfBtn"></button>
     <h3 style="margin-top:12px">Einstellungen</h3>
     <div class="tog" style="padding:4px"><span>Nur mit Stift zeichnen<br><small style="font-weight:500;color:var(--ink-2)">Finger verschieben und zoomen nur</small></span><button class="switch" id="pencilOnly" role="switch" aria-label="Nur mit Stift zeichnen"></button></div>
   </div>
@@ -386,8 +387,9 @@ input,textarea,select{font:inherit;color:inherit}
    1.6.3 Füllungen werden als glatte Umrisse gezeichnet statt als Pixelbild (auch bestehende)
    1.7.0 Texte bearbeiten (Text-Werkzeug antippen oder Stift in der Auswahl-Leiste); Farbwahl färbt Auswahl und Text sofort um
    1.7.1 Text-Werkzeug: vorhandenen Text ziehen verschiebt ihn
-   1.7.2 Kein Ruckeln bei sehr starker Vergrößerung (nur der sichtbare Teil großer Striche/Füllungen wird aufgebaut) */
-const VERSION = '1.7.2';
+   1.7.2 Kein Ruckeln bei sehr starker Vergrößerung (nur der sichtbare Teil großer Striche/Füllungen wird aufgebaut)
+   1.7.3 Schneller bei starker Vergrößerung: Papierstruktur in einem Durchgang, Neon-Leuchten begrenzt, nur sichtbarer Text; „Ruckeln untersuchen“ im Menü */
+const VERSION = '1.7.3';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const P2 = x => Math.pow(2, x);
@@ -654,7 +656,7 @@ function clipPoly(p, r) {
 }
 /* Starke Vergrößerung: Path2D speichert nur Float32, Kanten würden treppig. Dann wird die Geometrie
    relativ zu einem Punkt (OX,OY) nahe der Bildschirmmitte aufgebaut (eigener Cache je Versatz OTAG). */
-let OX = 0, OY = 0, OTAG = '', CR = null; // CR: Rechteck (lokal), außerhalb dessen nichts aufgebaut wird
+let OX = 0, OY = 0, OTAG = '', CR = null, VR = null; // CR: Rechteck (lokal), außerhalb dessen nichts aufgebaut wird
 function geoAbs(it, key, fn) { if (!it._g) it._g = {}; return it._g[key] || (it._g[key] = fn()); }
 function geo(it, key, fn) {
   if (!OTAG) return geoAbs(it, key, fn);
@@ -699,28 +701,39 @@ function texMask(kind) {
   return (TEXMASK[kind] = cv);
 }
 const PATS = new WeakMap();
-function texPattern(c, kind, col) {
-  let m = PATS.get(c); if (!m) PATS.set(c, m = new Map());
-  const key = kind + col; let pat = m.get(key);
-  if (!pat) {
-    const mask = texMask(kind), cv = document.createElement('canvas'); cv.width = mask.width; cv.height = mask.height;
+const TEXCOL = new Map();
+function texColored(kind, col) {
+  const key = kind + col; let cv = TEXCOL.get(key);
+  if (!cv) {
+    const mask = texMask(kind); cv = document.createElement('canvas'); cv.width = mask.width; cv.height = mask.height;
     const x = cv.getContext('2d'); x.drawImage(mask, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, cv.width, cv.height);
+    TEXCOL.set(key, cv);
+  }
+  return cv;
+}
+// Kachel mit Überblendung q/8 zwischen Stufe j (doppelt so groß) und Stufe j+1 (2×2 gekachelt), Größe 2N
+function texPattern(c, kind, col, q) {
+  let m = PATS.get(c); if (!m) PATS.set(c, m = new Map());
+  const key = kind + col + '|' + q; let pat = m.get(key);
+  if (!pat) {
+    const src = texColored(kind, col), N = src.width;
+    let cv = src;
+    if (q) {
+      cv = document.createElement('canvas'); cv.width = cv.height = 2 * N; const x = cv.getContext('2d');
+      x.globalAlpha = 1 - q / 8; x.drawImage(src, 0, 0, 2 * N, 2 * N);
+      x.globalAlpha = q / 8; for (const [dx, dy] of [[0, 0], [N, 0], [0, N], [N, N]]) x.drawImage(src, dx, dy);
+    }
     pat = c.createPattern(cv, 'repeat'); m.set(key, pat);
   }
   return pat;
 }
-// Struktur in Stufe j: die Körnung bleibt auf dem Bildschirm etwa gleich groß, statt mitvergrößert (verpixelt) zu werden
-function texAt(pat, kind, j) {
-  const t = TEXDEF[kind], m = t.sc * P2(-j), per = t.N * m;
+// Die Körnung bleibt auf dem Bildschirm etwa gleich groß, statt mitvergrößert (verpixelt) zu werden
+function texPaint(c, p, kind, col, a, k) {
+  const lk = Math.log2(k); let j = Math.floor(lk), q = Math.round((lk - j) * 8); if (q === 8) { j++; q = 0; }
+  const t = TEXDEF[kind], per = t.N * t.sc * P2(-j), m = per / (q ? 2 * t.N : t.N), pat = texPattern(c, kind, col, q);
   const tx = ((-OX % per) + per) % per, ty = ((-OY % per) + per) % per;
   try { pat.setTransform(new DOMMatrix([m, 0, 0, m, tx, ty])); } catch (e) {}
-  return pat;
-}
-function texPaint(c, p, kind, col, a, k) {
-  const pat = texPattern(c, kind, col), base = c.globalAlpha, lk = Math.log2(k), j = Math.floor(lk), t = lk - j;
-  c.fillStyle = texAt(pat, kind, j); c.globalAlpha = base * a * (1 - t); c.fill(p);
-  if (t > 0.01) { c.fillStyle = texAt(pat, kind, j + 1); c.globalAlpha = base * a * t; c.fill(p); }
-  c.globalAlpha = base;
+  const base = c.globalAlpha; c.fillStyle = pat; c.globalAlpha = base * a; c.fill(p); c.globalAlpha = base;
 }
 function pfPath(it, o) {
   let f = geoAbs(it, 'olf', () => {
@@ -790,7 +803,7 @@ const BR = {
     }));
   } },
   neon: { n: 'Neon', pad: 2.5, draw(c, it, k, sc) {
-    c.shadowColor = it.col; c.shadowBlur = Math.min(200, it.w * 1.4 * sc);
+    c.shadowColor = it.col; c.shadowBlur = Math.min(48, it.w * 1.4 * sc);
     lineStroke(c, it, it.w);
     c.shadowBlur = 0; c.globalAlpha *= 0.9;
     c.lineWidth = it.w * 0.35; c.strokeStyle = '#ffffff'; c.stroke(geo(it, 'sp', () => smoothPath(it.pts, it.w * 3)));
@@ -948,7 +961,17 @@ const RENDER = {
   },
   text(c, it) {
     c.fillStyle = it.col; c.font = `${it.f === 'display' ? 700 : 500} ${it.fs}px ${FONTS[it.f] || FONTS.sans}`; c.textBaseline = 'top';
-    it.text.split('\n').forEach((ln, i) => c.fillText(ln, -OX, i * it.fs * 1.25 - OY));
+    const lh = it.fs * 1.25;
+    it.text.split('\n').forEach((ln, i) => {
+      const y = i * lh;
+      if (!VR) { c.fillText(ln, -OX, y - OY); return; }
+      if (y + lh < VR[1] || y > VR[3]) return;
+      const pw = geoAbs(it, 'tw' + i, () => { const a = [0]; for (let j = 1; j <= ln.length; j++) a.push(c.measureText(ln.slice(0, j)).width); return a; });
+      let a = 0, b = ln.length;
+      while (a < b && pw[a + 1] < VR[0]) a++;
+      while (b > a && pw[b - 1] > VR[2]) b--;
+      if (b > a) c.fillText(ln.slice(a, b), pw[a] - OX, y - OY);
+    });
   },
   img(c, it) {
     const im = imgFor(it);
@@ -967,11 +990,12 @@ function drawItem(c, it, f, dpr) {
     const g = P2(Math.ceil(Math.log2(Math.max(S.W, S.H) / k)));
     OX = Math.round((S.W / 2 - b[4]) / k / g) * g; OY = Math.round((S.H / 2 - b[5]) / k / g) * g; OTAG = g + ':' + OX + ':' + OY;
     CR = [OX - 2 * g, OY - 2 * g, OX + 2 * g, OY + 2 * g];
+    const m = 40 / k; VR = [-b[4] / k - m, -b[5] / k - m, (S.W - b[4]) / k + m, (S.H - b[5]) / k + m];
   }
   c.save();
   c.setTransform(s, 0, 0, s, dpr * (b[4] + OX * k), dpr * (b[5] + OY * k));
   c.globalAlpha = (it.op ?? 100) / 100;
-  try { RENDER[it.t](c, it, k, s); } finally { OX = OY = 0; OTAG = ''; CR = null; }
+  try { RENDER[it.t](c, it, k, s); } finally { OX = OY = 0; OTAG = ''; CR = VR = null; }
   c.restore();
 }
 function calcBB(it) {
@@ -2184,6 +2208,27 @@ $('#homeBtn').innerHTML = ic('home') + 'Zum Startpunkt';
 $('#pngBtn').innerHTML = ic('download') + 'Als Bild speichern (PNG)';
 $('#renameBtn').innerHTML = ic('edit') + 'Leinwand umbenennen';
 $('#homeBtn').onclick = () => { closePops(); goHome(); };
+$('#perfBtn').innerHTML = ic('auto') + 'Ruckeln untersuchen';
+$('#perfBtn').onclick = () => {
+  closePops();
+  // jedes Objekt einzeln zeichnen und auf das Ende warten (getImageData), Zeiten je Art sammeln
+  const cv = document.createElement('canvas'); cv.width = mainC.width; cv.height = mainC.height;
+  const c = cv.getContext('2d'), flush = x => x.getImageData(0, 0, 1, 1), f = fNow(), g = {};
+  let t0 = performance.now(); drawBg(); flush(bgX); const tBg = performance.now() - t0;
+  t0 = performance.now(); drawMain(); flush(mainX); const tMain = performance.now() - t0;
+  for (const it of S.items) {
+    if (!layerOf(it).vis) continue;
+    const b = screenBox(it, f); if (!b || b[2] < 0 || b[3] < 0 || b[0] > S.W || b[1] > S.H) continue;
+    const name = it.t === 'stroke' ? (BR[it.b] || BR.pen).n : it.t === 'img' ? (it.fillCol ? 'Füllung' : 'Bild') : it.t === 'text' ? 'Text' : 'Form';
+    t0 = performance.now(); drawItem(c, it, f, S.dpr); flush(c);
+    const dt = performance.now() - t0, e = g[name] || (g[name] = { ms: 0, n: 0, max: 0 }); e.ms += dt; e.n++; e.max = Math.max(e.max, dt);
+  }
+  const rows = Object.entries(g).sort((a, b) => b[1].ms - a[1].ms).map(([n, e]) => `<tr><td>${esc(n)}</td><td>${e.n}×</td><td style="text-align:right">${e.ms.toFixed(0)} ms</td><td style="text-align:right;color:var(--ink-2)">max ${e.max.toFixed(0)}</td></tr>`).join('');
+  ask('Ruckeln untersuchen', `<p style="margin:0 0 8px">Version ${VERSION} · Zoom ${esc($('#zoomLbl').textContent)} · ${S.items.length} Objekte</p>
+    <p style="margin:0 0 8px">Ein Bild zeichnen: <b>${tMain.toFixed(0)} ms</b> (Hintergrund ${tBg.toFixed(0)} ms)</p>
+    <table style="width:100%;border-collapse:collapse;font:500 14px var(--f-mono)">${rows || '<tr><td>Nichts sichtbar</td></tr>'}</table>
+    <p style="margin:10px 0 0;color:var(--ink-2);font-size:13px">Mach davon ein Bildschirmfoto und schick es mir.</p>`, 'OK');
+};
 $('#pencilOnly').onclick = () => { S.pencilOnly = !S.pencilOnly; saveSettings(); renderMore(); toast(S.pencilOnly ? 'Nur noch der Stift zeichnet' : 'Finger zeichnen wieder'); };
 $('#renameBtn').onclick = async () => {
   closePops();
