@@ -391,8 +391,9 @@ input,textarea,select{font:inherit;color:inherit}
    1.7.3 Schneller bei starker Vergrößerung: Papierstruktur in einem Durchgang, Neon-Leuchten begrenzt, nur sichtbarer Text; „Ruckeln untersuchen“ im Menü
    1.7.4 Flüssiges Zoomen auch bei aufwendigen Bildern (während der Bewegung Schnappschuss, danach scharf)
    1.7.5 Große Formen bei starker Vergrößerung zugeschnitten; Messung startet bei starkem Ruckeln automatisch
-   1.7.6 Radierer, Filzstift, Textmarker und Neon bei starker Vergrößerung schnell (Safari); echte Zeichendauer wird gemessen */
-const VERSION = '1.7.6';
+   1.7.6 Radierer, Filzstift, Textmarker und Neon bei starker Vergrößerung schnell (Safari); echte Zeichendauer wird gemessen
+   1.7.7 Füllungen und andere Objekte verschwinden nicht mehr bei extremer Vergrößerung (über 4 Mio.×) */
+const VERSION = '1.7.7';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const P2 = x => Math.pow(2, x);
@@ -520,7 +521,7 @@ function itemScreen(it, f) {
 }
 function screenBox(it, f) {
   const [ox, oy, k] = itemScreen(it, f);
-  if (!isFinite(ox) || !isFinite(oy) || k > 4e6) return null;
+  if (!isFinite(ox) || !isFinite(oy) || k > 1e12) return null;
   const b = it.bb;
   return [ox + b[0] * k, oy + b[1] * k, ox + b[2] * k, oy + b[3] * k, ox, oy, k];
 }
@@ -660,12 +661,21 @@ function clipPoly(p, r) {
 /* Starke Vergrößerung: Path2D speichert nur Float32, Kanten würden treppig. Dann wird die Geometrie
    relativ zu einem Punkt (OX,OY) nahe der Bildschirmmitte aufgebaut (eigener Cache je Versatz OTAG). */
 let OX = 0, OY = 0, OTAG = '', CR = null, VR = null, DS = 1; // CR: Rechteck (lokal), außerhalb dessen nichts aufgebaut wird
+// PS: Ab ~4 Mio.× ist der sichtbare Ausschnitt in lokalen Einheiten so winzig (< 1/4096), dass der Browser die Formen
+// als entartet verwirft. Dann werden die fertigen Pfade um PS hochskaliert und die Zeichen-Vergrößerung um PS verkleinert.
+let PS = 1;
 function geoAbs(it, key, fn) { if (!it._g) it._g = {}; return it._g[key] || (it._g[key] = fn()); }
+function scaleGeo(v) {
+  if (PS === 1) return v;
+  if (v instanceof Path2D) { const q = new Path2D(); q.addPath(v, new DOMMatrix([PS, 0, 0, PS, 0, 0])); return q; }
+  if (Array.isArray(v)) return v.map(e => Array.isArray(e) ? e.map(scaleGeo) : scaleGeo(e));
+  return v;
+}
 function geo(it, key, fn) {
   if (!OTAG) return geoAbs(it, key, fn);
   if (!it._g) it._g = {};
   let d = it._g.$d; if (!d || d.tag !== OTAG) d = it._g.$d = { tag: OTAG, g: {} };
-  return d.g[key] || (d.g[key] = fn());
+  return d.g[key] || (d.g[key] = scaleGeo(fn()));
 }
 // Polygon an der Halbebene (x-px, y-py)·(nx, ny) >= 0 abschneiden
 function clipHalf(a, px, py, nx, ny) {
@@ -697,13 +707,12 @@ function widePath(it, w, cap) {
     const near = (x0, y0, x1, y1) => x1 >= R[0] && x0 <= R[2] && y1 >= R[1] && y0 <= R[3];
     const dseg = (px, py, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy, u = L ? clamp(((px - ax) * dx + (py - ay) * dy) / L, 0, 1) : 0; return Math.hypot(px - ax - u * dx, py - ay - u * dy); };
     const covers = (ax, ay, bx, by) => inH(R[0], R[1]) && inH(R[2], R[1]) && inH(R[0], R[3]) && inH(R[2], R[3]) && dseg(R[0], R[1], ax, ay, bx, by) <= r && dseg(R[2], R[1], ax, ay, bx, by) <= r && dseg(R[0], R[3], ax, ay, bx, by) <= r && dseg(R[2], R[3], ax, ay, bx, by) <= r;
-    const N = clamp(Math.ceil(Math.PI * Math.sqrt(2 * r * DS)), 12, 8192);
+    const N = clamp(Math.ceil(Math.PI * Math.sqrt(2 * r * DS)), 12, 4e7);
     for (let i = 0; i < n; i++) {
       const x = p[i * 3], y = p[i * 3 + 1], end = i === 0 || i === n - 1;
       if ((round || !end) && near(x - r, y - r, x + r, y + r)) {
         if (covers(x, y, x, y)) return all();
-        const a = []; for (let j = 0; j < N; j++) { const t = j / N * Math.PI * 2; a.push(x + Math.cos(t) * r, y + Math.sin(t) * r); }
-        add(clipPoly(a, R));
+        add(clipPoly(sampleNear(t => [x + Math.cos(t * Math.PI * 2) * r, y + Math.sin(t * Math.PI * 2) * r], N), R));
       }
       if (i === 0) continue;
       const ax = p[i * 3 - 3], ay = p[i * 3 - 2], dx = x - ax, dy = y - ay, L = Math.hypot(dx, dy);
@@ -784,8 +793,8 @@ function texPattern(c, kind, col, q) {
 function texPaint(c, p, kind, col, a, k) {
   const lk = Math.log2(k); let j = Math.floor(lk), q = Math.round((lk - j) * 8); if (q === 8) { j++; q = 0; }
   const t = TEXDEF[kind], per = t.N * t.sc * P2(-j), m = per / (q ? 2 * t.N : t.N), pat = texPattern(c, kind, col, q);
-  const tx = ((-OX % per) + per) % per, ty = ((-OY % per) + per) % per;
-  try { pat.setTransform(new DOMMatrix([m, 0, 0, m, tx, ty])); } catch (e) {}
+  const tx = ((-OX % per) + per) % per * PS, ty = ((-OY % per) + per) % per * PS;
+  try { pat.setTransform(new DOMMatrix([m * PS, 0, 0, m * PS, tx, ty])); } catch (e) {}
   const base = c.globalAlpha; c.fillStyle = pat; c.globalAlpha = base * a; c.fill(p); c.globalAlpha = base;
 }
 function pfPath(it, o) {
@@ -821,7 +830,7 @@ const BR = {
     const p = geo(it, 'pf', () => pfPath(it, { size: it.w * 2.4, thinning: .25, smoothing: .7 }));
     const base = c.globalAlpha; c.fillStyle = c.strokeStyle = it.col;
     const o = it.w * .12;
-    for (const [dx, dy, a] of [[0, 0, .22], [o, -o * .6, .13], [-o * .7, o, .13]]) { c.globalAlpha = base * a; c.save(); c.translate(dx, dy); c.fill(p); c.restore(); }
+    for (const [dx, dy, a] of [[0, 0, .22], [o, -o * .6, .13], [-o * .7, o, .13]]) { c.globalAlpha = base * a; c.save(); c.translate(dx * PS, dy * PS); c.fill(p); c.restore(); }
     c.globalAlpha = base; texPaint(c, p, 'charcoal', it.col, .18, k);
   } },
   marker: { n: 'Filzstift', pad: 1.2, draw(c, it) { c.globalAlpha *= 0.92; lineStroke(c, it, it.w * 1.8); } },
@@ -864,8 +873,8 @@ const BR = {
   } },
   rainbow: { n: 'Regenbogen', pad: 1, draw(c, it) {
     const pts = it.pts, n = pts.length / 3;
-    c.lineWidth = it.w; c.lineCap = 'round'; c.lineJoin = 'round';
-    if (n === 1) { c.fillStyle = `hsl(${it.h0 || 0},90%,55%)`; c.beginPath(); c.arc(pts[0] - OX, pts[1] - OY, it.w / 2, 0, 7); c.fill(); return; }
+    c.lineWidth = it.w * PS; c.lineCap = 'round'; c.lineJoin = 'round';
+    if (n === 1) { c.fillStyle = `hsl(${it.h0 || 0},90%,55%)`; c.beginPath(); c.arc((pts[0] - OX) * PS, (pts[1] - OY) * PS, it.w / 2 * PS, 0, 7); c.fill(); return; }
     const segs = geo(it, 'rb', () => {
       const out = [];
       for (let i = 1; i < n; i += 4) {
@@ -893,21 +902,33 @@ const SHAPES = {
   hex: { n: 'Sechseck', ic: '<path d="M7 3.5h10l5 8.5-5 8.5H7L2 12z"/>' },
   heart: { n: 'Herz', ic: '<path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.5A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/>' }
 };
+// Geschlossene Kurve abtasten: grob überall, fein nur in der Nähe von CR (spart Punkte bei extremer Vergrößerung)
+function sampleNear(fn, N) {
+  const N0 = Math.min(N, 2048), M = Math.min(Math.ceil(N / N0), 20000), out = [], R = CR;
+  for (let j = 0; j < N0; j++) {
+    const t = j / N0, a = fn(t); out.push(a[0], a[1]);
+    if (M < 2) continue;
+    const b = fn((j + 1) / N0), m = fn((j + 0.5) / N0), dev = Math.hypot(m[0] - (a[0] + b[0]) / 2, m[1] - (a[1] + b[1]) / 2) * 1.5;
+    const x0 = Math.min(a[0], b[0], m[0]) - dev, x1 = Math.max(a[0], b[0], m[0]) + dev, y0 = Math.min(a[1], b[1], m[1]) - dev, y1 = Math.max(a[1], b[1], m[1]) + dev;
+    if (x1 < R[0] || x0 > R[2] || y1 < R[1] || y0 > R[3]) continue;
+    for (let i = 1; i < M; i++) { const q = fn(t + i / (N0 * M)); out.push(q[0], q[1]); }
+  }
+  return out;
+}
 function shapePoly(it) {
   // geschlossene Form als Punktliste (flach, lokal); Kurven fein genug für die aktuelle Vergrößerung DS
   const w = it.sw, h = it.sh, k = it.k, a = [];
-  const R = Math.max(Math.abs(w), Math.abs(h)) / 2 * DS, N = clamp(Math.ceil(2 * Math.PI * Math.sqrt(R / 2)), 64, 60000);
+  const R = Math.max(Math.abs(w), Math.abs(h)) / 2 * DS, N = clamp(Math.ceil(2 * Math.PI * Math.sqrt(R / 2)), 64, 4e7);
   if (k === 'rect') a.push(0, 0, w, 0, w, h, 0, h);
-  else if (k === 'ellipse') for (let i = 0; i < N; i++) { const t = i / N * Math.PI * 2; a.push(w / 2 + Math.cos(t) * w / 2, h / 2 + Math.sin(t) * h / 2); }
+  else if (k === 'ellipse') return sampleNear(t => [w / 2 + Math.cos(t * Math.PI * 2) * w / 2, h / 2 + Math.sin(t * Math.PI * 2) * h / 2], N);
   else if (k === 'tri') a.push(w / 2, 0, w, h, 0, h);
   else if (k === 'diamond') a.push(w / 2, 0, w, h / 2, w / 2, h, 0, h / 2);
   else if (k === 'star' || k === 'hex') {
     const M = k === 'star' ? 10 : 6;
     for (let i = 0; i < M; i++) { const ang = (k === 'star' ? -Math.PI / 2 : 0) + i * Math.PI * 2 / M, r = k === 'star' && i % 2 ? 0.42 : 1; a.push(w / 2 + Math.cos(ang) * w / 2 * r, h / 2 + Math.sin(ang) * h / 2 * r); }
   } else if (k === 'heart') {
-    const cub = (p0, p1, p2, p3) => { for (let i = 0; i < N / 2; i++) { const t = i / (N / 2), u = 1 - t; a.push(u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0], u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1]); } };
-    cub([w / 2, h], [-w * 0.15, h * 0.55], [w * 0.05, -h * 0.12], [w / 2, h * 0.22]);
-    cub([w / 2, h * 0.22], [w * 0.95, -h * 0.12], [w * 1.15, h * 0.55], [w / 2, h]);
+    const cub = (p0, p1, p2, p3, t) => { const u = 1 - t; return [u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0], u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1]]; };
+    return sampleNear(t => t < 0.5 ? cub([w / 2, h], [-w * 0.15, h * 0.55], [w * 0.05, -h * 0.12], [w / 2, h * 0.22], t * 2) : cub([w / 2, h * 0.22], [w * 0.95, -h * 0.12], [w * 1.15, h * 0.55], [w / 2, h], t * 2 - 1), N);
   } else return null;
   return a;
 }
@@ -1033,7 +1054,7 @@ const RENDER = {
     c.lineJoin = 'round'; c.lineCap = 'round';
     c.fillStyle = c.strokeStyle = it.col;
     if (it.fill && it.k !== 'line' && it.k !== 'arrow') c.fill(p);
-    c.lineWidth = it.w; c.stroke(p);
+    c.lineWidth = it.w * PS; c.stroke(p);
     if (it.k === 'arrow') { const h = geo(it, 'h', () => arrowHead(it)); c.fill(h); c.stroke(h); }
   },
   text(c, it) {
@@ -1053,26 +1074,48 @@ const RENDER = {
   img(c, it) {
     const im = imgFor(it);
     if (im.complete && im.naturalWidth && it.fillCol) { const p = fillPath(it, im); if (p) { c.fillStyle = it.fillCol; c.fill(p, 'evenodd'); return; } }
+    if (PS !== 1) { imgPixels(c, it, im); return; }
     if (im.complete && im.naturalWidth) { c.imageSmoothingQuality = 'high'; c.drawImage(im, -OX, -OY, it.w, it.h); }
     else { c.fillStyle = 'rgba(128,128,128,.25)'; c.fillRect(-OX, -OY, it.w, it.h); }
   }
 };
+// Extreme Vergrößerung eines Fotos: ein Bildpixel ist größer als der Bildschirm – die sichtbaren Pixel als Flächen zeichnen
+const IMGPX = new Map();
+function imgPixels(c, it, im) {
+  const v = VR, x0 = Math.max(0, v[0]), y0 = Math.max(0, v[1]), x1 = Math.min(it.w, v[2]), y1 = Math.min(it.h, v[3]);
+  if (x1 <= x0 || y1 <= y0) return;
+  const rect = (a, b, w, h) => c.fillRect((a - OX) * PS, (b - OY) * PS, w * PS, h * PS);
+  if (!(im.complete && im.naturalWidth)) { c.fillStyle = 'rgba(128,128,128,.25)'; rect(x0, y0, x1 - x0, y1 - y0); return; }
+  let d = IMGPX.get(it.lid);
+  if (!d) { const cv = document.createElement('canvas'); cv.width = im.naturalWidth; cv.height = im.naturalHeight; const x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); d = x.getImageData(0, 0, cv.width, cv.height); IMGPX.set(it.lid, d); }
+  const pw = it.w / d.width, ph = it.h / d.height;
+  const i0 = Math.floor(x0 / pw), i1 = Math.min(d.width - 1, Math.floor(x1 / pw)), j0 = Math.floor(y0 / ph), j1 = Math.min(d.height - 1, Math.floor(y1 / ph));
+  if ((i1 - i0 + 1) * (j1 - j0 + 1) > 64) return;
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+    const o = (j * d.width + i) * 4; if (!d.data[o + 3]) continue;
+    c.fillStyle = `rgba(${d.data[o]},${d.data[o + 1]},${d.data[o + 2]},${d.data[o + 3] / 255})`;
+    const a = Math.max(x0, i * pw), b = Math.max(y0, j * ph);
+    rect(a, b, Math.min(x1, (i + 1) * pw) - a, Math.min(y1, (j + 1) * ph) - b);
+  }
+}
 function drawItem(c, it, f, dpr) {
   const b = screenBox(it, f); if (!b) return;
   if (b[2] < 0 || b[3] < 0 || b[0] > S.W || b[1] > S.H) return;
+  if (it.t === 'text' && b[6] > 4e6) return; // riesige Schriftgrößen sind in Safari heikel
   if (b[2] - b[0] < 0.35 && b[3] - b[1] < 0.35) return;
   const k = b[6], s = dpr * k;
   if (s > 16) {
     // Versatz auf ein Raster (Zweierpotenz ~ Bildschirmgröße) gerastet, damit der Pfad-Cache eine Weile hält
     const g = P2(Math.ceil(Math.log2(Math.max(S.W, S.H) / k)));
-    OX = Math.round((S.W / 2 - b[4]) / k / g) * g; OY = Math.round((S.H / 2 - b[5]) / k / g) * g; OTAG = g + ':' + OX + ':' + OY;
+    PS = k > 4e6 ? P2(Math.floor(Math.log2(k))) : 1;
+    OX = Math.round((S.W / 2 - b[4]) / k / g) * g; OY = Math.round((S.H / 2 - b[5]) / k / g) * g; OTAG = g + ':' + OX + ':' + OY + ':' + PS;
     CR = [OX - 2 * g, OY - 2 * g, OX + 2 * g, OY + 2 * g];
     DS = s; const m = 40 / k; VR = [-b[4] / k - m, -b[5] / k - m, (S.W - b[4]) / k + m, (S.H - b[5]) / k + m];
   }
   c.save();
-  c.setTransform(s, 0, 0, s, dpr * (b[4] + OX * k), dpr * (b[5] + OY * k));
+  c.setTransform(s / PS, 0, 0, s / PS, dpr * (b[4] + OX * k), dpr * (b[5] + OY * k));
   c.globalAlpha = (it.op ?? 100) / 100;
-  try { RENDER[it.t](c, it, k, s); } finally { OX = OY = 0; OTAG = ''; CR = VR = null; }
+  try { RENDER[it.t](c, it, k, s); } finally { OX = OY = 0; OTAG = ''; CR = VR = null; PS = 1; }
   c.restore();
 }
 function calcBB(it) {
