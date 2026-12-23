@@ -1,0 +1,242 @@
+:root{--himmel:#D3E9F1;--tinte:#23285A;--dotter:#FFC02E;--bete:#B3214F;--gras:#3E7D4F;--schale:#fff;
+  --titel:"Bookman Old Style","URW Bookman","ITC Bookman",Rockwell,Georgia,serif;--fliess:"Trebuchet MS","Fira Sans",Ubuntu,"Segoe UI",sans-serif}
+*{box-sizing:border-box}
+html{background:var(--himmel)}
+body{margin:0;color:var(--tinte);font:18px/1.6 var(--fliess);overflow-x:hidden;min-height:100vh}
+h1,h2,h3,p,figure{margin:0}
+h2,h3,.wort,#eins{font-family:var(--titel);font-weight:600}
+h2{font-size:32px;line-height:1.2}
+h3{font-size:18px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--bete);outline-offset:3px}
+.weg{position:absolute}
+#seite{position:relative;overflow:hidden;background:var(--himmel)}
+main,header{max-width:1120px;margin:0 auto;padding:0 32px}
+
+/* Kopf */
+header{position:relative;padding-top:76px;text-align:center}
+.zettel{position:absolute;top:26px;width:158px;min-height:140px;padding:26px 14px 12px;border:0;background:#FFE680;font-size:16px;line-height:1.35;text-align:left;box-shadow:3px 6px 0 #23285a26;transform-origin:50% 0;cursor:grab;touch-action:none;user-select:none;z-index:2}
+.zettel b{display:block;font:600 34px/1 var(--titel)}
+#zettel-plus{left:32px;rotate:-4deg}
+#zettel-minus{right:32px;rotate:3deg;background:#FFC9D6}
+.klammer{position:absolute;left:50%;top:-20px;width:18px;height:46px;margin-left:-9px;border:4px solid #D8263C;border-radius:9px}
+.klammer::after{content:"";position:absolute;left:1px;top:7px;width:8px;height:24px;border:3px solid #D8263C;border-top:0;border-radius:0 0 7px 7px}
+.zettel.ab{animation:abfallen 2.6s ease-in}
+@keyframes abfallen{40%,80%{transform:translateY(110vh) rotate(70deg)}81%{transform:translateY(-300px)}100%{transform:none}}
+h1{line-height:1;user-select:none}
+.hundert{display:flex;justify-content:center;align-items:flex-end;gap:10px;height:190px}
+#eins{font-size:236px;line-height:168px;height:182px;transform-origin:85% 95%;transition:rotate .6s cubic-bezier(.6,0,1,.6)}
+#eins.um{rotate:82deg}
+.null{width:140px;height:182px;overflow:visible}
+.wort{display:block;font-size:clamp(48px,8vw,88px);margin-top:16px;letter-spacing:-.02em}
+.zeile{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px 28px;margin-top:28px}
+#zaehler{padding:12px 26px;border:3px solid var(--tinte);border-radius:40px;background:var(--schale);font-size:20px}
+#zahl{font:600 28px/1 var(--titel)}
+#zaehler.strom{background:var(--dotter);box-shadow:0 0 0 8px #ffc02e66}
+.schlicht{border:0;background:none;padding:8px 0;text-decoration:underline;text-underline-offset:4px}
+
+/* Inhalt */
+.beispiele{display:grid;grid-template-columns:1fr 1fr;gap:0;margin-top:72px}
+.beispiele>div{padding:32px 36px;background:var(--schale)}
+.beispiele>div+div{border-left:3px dashed var(--himmel)}
+.beispiele p{margin:8px 0 18px}
+#beispiel,.pult button,dialog button.los{padding:9px 20px;border:0;border-radius:6px;background:var(--tinte);color:#fff}
+kbd{padding:2px 9px;border:2px solid var(--tinte);border-bottom-width:4px;border-radius:5px;font:inherit}
+.text{max-width:660px;margin:84px auto 0}
+.text p{margin-top:16px}
+.suppe span.an{background:var(--dotter);border-radius:3px}
+#punkt{position:relative;color:var(--bete);font-weight:900;-webkit-text-stroke:1.5px var(--bete)}
+/* unsichtbare, größere Klickfläche um den winzigen Punkt */
+#punkt::after{content:"";position:absolute;left:50%;bottom:-3px;width:26px;height:26px;margin-left:-13px}
+#tinte{color:var(--himmel)}
+#tinte::selection{background:var(--tinte);color:#fff}
+.galerie{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:44px 40px;margin-top:64px}
+.bild{position:relative;z-index:1;padding:12px 12px 0;background:var(--schale)}
+.bild svg{display:block;width:100%;height:auto;user-select:none}
+.bild figcaption{padding:9px 4px 11px}
+.bild svg *{transform-box:fill-box;transform-origin:center}
+.bild svg [transform]{transform-box:view-box;transform-origin:0 0}
+#p-turm{rotate:-3.2deg;transition:rotate .5s}
+#p-turm.gerade{rotate:0deg}
+.fliesen{font:600 9px var(--fliess);fill:#8FA9B0;text-anchor:middle}
+.grad{font:600 9px var(--fliess);fill:#D8263C;text-anchor:middle}
+.osterei{position:absolute;padding:0;border:0;background:none;width:46px}
+.osterei svg{display:block;width:100%}
+#osterei1{right:-20px;top:48%;rotate:24deg}
+#ufo{transform-box:view-box!important;transform-origin:0 0!important;animation:ufo 26s linear infinite}
+@keyframes ufo{0%{transform:translate(-20px,185px)}30%{transform:translate(130px,95px)}60%{transform:translate(260px,45px)}80%{transform:translate(310px,130px)}100%{transform:translate(425px,20px)}}
+#ufo.gross{animation:none;transform:translate(240px,95px)}
+#kuh{transition:transform 2.4s ease-in,opacity .4s 2.2s}
+#kuh.weg-ist-sie{transform:translateY(-140px) scale(.2) rotate(40deg);opacity:0;position:static}
+#flasche{animation:treiben 5s ease-in-out infinite alternate}
+@keyframes treiben{to{transform:translate(12px,5px) rotate(6deg)}}
+#kuehltuer{transform-origin:100% 50%!important;transition:transform .6s}
+.offen #kuehltuer{transform:scaleX(.12)}
+#wasser{transform-origin:50% 100%!important;transition:transform 2.5s}
+.leer #wasser{transform:scaleY(0)}
+#fische g{transition:translate 2.5s}
+.leer #fische{transform:translateY(74px)}
+#fische{transition:transform 2.5s}
+#nase{transition:transform .9s ease-in}
+#nase.ab{transform:translate(30px,84px) rotate(200deg)}
+
+/* Hinweise in den Bildern */
+.kalender{font:600 10px var(--fliess);fill:#fff;text-anchor:middle}
+.ritz{font:700 10px sans-serif;fill:#9AA3B8;text-anchor:middle}
+.flocke{animation:flocke 9s linear infinite}
+@keyframes flocke{from{transform:translateY(-10px)}to{transform:translateY(262px)}}
+.regen{animation:tropfen .9s linear infinite}
+@keyframes tropfen{from{transform:translateY(-5px);opacity:1}to{transform:translateY(9px);opacity:.2}}
+.gespenst{animation:gespenst 9s infinite}
+@keyframes gespenst{0%,55%,100%{opacity:0}65%,88%{opacity:1}}
+.funkel{animation:gespenst 2s infinite}
+
+/* Wohnzimmer */
+.wohnzimmer{margin-top:64px}
+.glotze{position:relative}
+#film{position:absolute;left:36.05%;top:17.07%;width:21.86%;height:34.63%;border-radius:12px;pointer-events:none}
+.etikett{font:600 14px var(--fliess);fill:#23285A;text-anchor:middle}
+.spiegeltext{font:600 27px var(--titel);fill:#23285A;text-anchor:middle}
+.anzeige{font:700 9px monospace;fill:#7DF09A;text-anchor:middle}
+.kassette,#auswurf{cursor:pointer}
+.kassette:hover rect:first-child{fill:#3a3f63}
+.kassette.drin{visibility:hidden}
+
+/* Schaltpult */
+.pult{margin:96px calc(50% - 50vw) 0;padding:56px max(32px,calc(50vw - 528px)) 64px;background:var(--dotter)}
+.geraete{display:grid;grid-template-columns:repeat(4,1fr);gap:40px 36px;margin-top:36px}
+.geraet>*+*{margin-top:12px}
+.breit{grid-column:span 2}
+.geraet input[type=text],.geraet select{width:100%;padding:8px 10px;border:3px solid var(--tinte);border-radius:6px;background:#fff}
+.geraet output{display:block}
+input[type=range]{width:100%;accent-color:var(--bete)}
+.pult #schalter{position:relative;display:block;width:58px;height:88px;padding:0;background:#fff;border:3px solid var(--tinte)}
+#schalter i{position:absolute;inset:8px 8px 40px;background:var(--bete);border-radius:3px}
+#schalter[aria-checked=false] i{inset:40px 8px 8px}
+.pult #uhr{display:block;width:96px;padding:0;background:none;border-radius:50%}
+#uhr svg{display:block}
+#zeiger{transform-origin:50px 50px;transition:transform .3s;transform:rotate(210deg)}
+.pult #wuerfel{display:block;padding:0 6px;background:none;color:var(--tinte);font-size:92px;line-height:88px}
+.haken{display:flex;gap:10px;align-items:center;padding:12px;background:#fff;border-radius:6px}
+.haken input{width:22px;height:22px;accent-color:var(--gras)}
+#klavier{display:flex;gap:3px;padding:10px 10px 0;background:var(--tinte);border-radius:8px 8px 0 0}
+.pult #klavier button{flex:1;height:112px;padding:0 0 8px;display:flex;align-items:flex-end;justify-content:center;background:#fff;color:var(--tinte);border-radius:0 0 6px 6px}
+.pult #klavier button.an{background:#FFC9D6}
+#pw-form{display:grid;gap:8px}
+#pw-form button{justify-self:start}
+#pw-text{min-height:1.6em}
+.radio-reihe{display:flex;align-items:center;gap:16px;padding:16px;background:var(--bete);color:#fff;border-radius:10px}
+.radio-reihe input{accent-color:var(--dotter);min-width:60px}
+#mhz{white-space:nowrap}
+#pegel{flex:none;width:18px;height:36px;background:#fff;border-radius:4px;position:relative;overflow:hidden}
+#pegel i{position:absolute;inset:auto 0 0;height:0;background:var(--gras)}
+.pult #balken{position:relative;display:block;width:100%;height:40px;padding:0;overflow:hidden;background:#fff;border:3px solid var(--tinte);color:#fff}
+#balken i{position:absolute;inset:0 auto 0 0;width:94%;background:var(--gras);transition:width .3s}
+#balken span{position:relative}
+.fangplatz{position:relative}
+#fang{transition:translate .22s;position:relative;z-index:5}
+.fragen{max-width:660px;margin:84px auto 0}
+details{padding:14px 0;border-bottom:3px solid #fff}
+summary{cursor:pointer;font-size:20px}
+details p{padding:8px 0 4px 20px}
+
+footer{position:relative;margin-top:130px;background:var(--gras);color:#fff}
+.gras{position:absolute;left:0;bottom:calc(100% - 2px);width:100%;height:60px;z-index:1;pointer-events:none}
+#osterei2{left:71%;bottom:calc(100% + 4px);width:40px;rotate:-20deg;z-index:0}
+.fuss{display:flex;align-items:center;gap:32px;max-width:1120px;margin:0 auto;padding:26px 32px 30px}
+.fuss p button{border:0;background:none;padding:4px 0}
+#impressum{text-decoration:underline}
+#schloss{margin-left:auto;width:26px;padding:4px;border:0;background:none}
+#schloss svg{display:block}
+
+/* Schichten darüber */
+#fx,#draht,#buehne,#dunkel{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#draht{position:absolute;z-index:20;overflow:visible;height:1px}
+#draht path{fill:none;stroke-linecap:round}
+#draht-linie{stroke:#C4702A;stroke-width:4}
+#draht-dick{stroke:transparent;stroke-width:22}
+#draht.fest #draht-dick{pointer-events:stroke}
+#dunkel{z-index:30;display:none;--x:50vw;--y:40vh;background:radial-gradient(circle 150px at var(--x) var(--y),transparent 55%,#070921f2)}
+.dunkel #dunkel{display:block}
+.nacht{display:none;position:absolute;right:22px;top:22px;gap:12px;align-items:center;padding:8px 10px;color:#8CFFB0}
+/* über der Dunkelheit, darum dürfen die Bilder dann keine eigene Ebene sein */
+.dunkel .nacht{display:flex;z-index:31;pointer-events:none}
+.dunkel .bild{z-index:auto}
+.dunkel #p-turm{rotate:none;transition:none}
+.braille{display:grid;grid-template-columns:8px 8px;gap:4px}
+.braille i{width:8px;height:8px;border-radius:50%;background:#2d4657}
+.braille i.an{background:#8CFFB0}
+.augen{font-size:32px;line-height:1}
+#fx{z-index:60}
+#buehne{z-index:50;overflow:hidden}
+#buehne>*{position:absolute}
+#buehne .klick{pointer-events:auto}
+#ruf{position:fixed;z-index:70;left:50%;top:42%;translate:-50% -50%;max-width:86vw;padding:14px 34px;background:var(--tinte);color:#fff;font:600 clamp(28px,5vw,54px)/1.2 var(--titel);text-align:center;pointer-events:none;opacity:0;scale:.7;transition:.25s}
+#ruf.da{opacity:1;scale:1}
+#meldung{position:fixed;z-index:80;left:24px;bottom:24px;max-width:min(400px,calc(100vw - 48px));padding:14px 20px;background:var(--bete);color:#fff;pointer-events:none;visibility:hidden;translate:0 calc(100% + 40px);transition:translate .35s,visibility 0s .35s}
+#meldung b{display:block;font:600 21px/1.3 var(--titel)}
+#meldung.da{translate:0 0;visibility:visible;transition:translate .35s}
+dialog{width:min(720px,calc(100vw - 32px));max-height:88vh;padding:30px 34px 34px;border:4px solid var(--tinte);border-radius:0;color:var(--tinte);background:#fff}
+dialog::backdrop{background:#23285a99}
+dialog .zu{position:absolute;right:14px;top:12px;width:40px;height:40px;border:0;background:none;font-size:20px}
+#f-inhalt{margin-top:12px}
+#f-inhalt p+p{margin-top:10px}
+#f-inhalt canvas{display:block;width:100%;margin-top:12px;background:var(--himmel)}
+.antwort{display:flex;gap:10px;margin-top:18px}
+.antwort input{flex:1;min-width:0;padding:9px 12px;border:3px solid var(--tinte)}
+.code{padding:14px;background:var(--himmel);font:600 18px/1.7 var(--fliess);letter-spacing:.06em;overflow-wrap:anywhere}
+#ei-name{padding:14px 18px;background:var(--himmel)}
+.album{display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:8px;margin-top:16px}
+.album button{height:62px;padding:8px 0 0;border:0;border-radius:50%/58% 58% 42% 42%;background:#E1E6EE}
+.album button.hat{background:var(--dotter)}
+.album button.hat.s3{background:#FF9BB3}
+.album button.hat.s4{background:#7FD6A0}
+.album button[aria-current=true]{outline:4px solid var(--tinte)}
+.raster{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.raster button{height:84px;border:3px solid transparent;background:var(--himmel);font-size:42px;line-height:1}
+.raster button[aria-pressed=true]{border-color:var(--gras);background:#d5f0dc}
+.menue{position:absolute;z-index:40;padding:6px;border:3px solid var(--tinte);background:#fff}
+.menue button{display:block;width:100%;padding:6px 18px;border:0;background:none;text-align:left}
+.menue button:hover{background:var(--dotter)}
+.geklaut svg{visibility:hidden}
+
+/* Zustände */
+#seite{transition:transform 1s,filter .8s}
+#seite.kopf{transform:rotate(180deg)}
+#seite.verkehrt{transform:scaleX(-1)}
+#seite.alt{filter:sepia(1) contrast(1.1)}
+#seite.disco{animation:disco 4s linear 2}
+@keyframes disco{to{filter:hue-rotate(360deg)}}
+#seite.beben{animation:beben .12s linear 12}
+@keyframes beben{25%{transform:translate(9px,-6px)}50%{transform:translate(-8px,5px)}75%{transform:translate(5px,8px)}}
+#seite.schmal{transform:scaleX(.45)}
+#seite.lupe{transform:scale(1.6)}
+.retro #seite{--himmel:#00ffff;--schale:#ffff00;--dotter:#ff00ff;--gras:#008000;--titel:"Comic Sans MS","Comic Neue",cursive;--fliess:"Times New Roman",serif;font-family:var(--fliess)}
+.laufband{left:0;right:0;top:0;padding:6px;background:#000080;color:#ff0;font:22px "Comic Sans MS",cursive;white-space:nowrap}
+.laufband span{display:inline-block;animation:lauf 9s linear infinite}
+@keyframes lauf{from{transform:translateX(100vw)}to{transform:translateX(-100%)}}
+.knall{position:fixed!important;inset:0;display:grid;place-content:center;justify-items:center;gap:20px;pointer-events:auto;background:var(--tinte);color:#fff;font:600 34px/1.2 var(--titel);text-align:center}
+.knall button{padding:12px 26px;border:0;border-radius:6px;background:var(--dotter);color:var(--tinte);font-size:20px}
+#gold{position:fixed;z-index:75;left:50%;top:50%;width:170px;translate:-50% -50%;padding:0;border:0;background:none;filter:drop-shadow(0 0 30px #FFC02E)}
+
+@media(max-width:900px){
+  header{padding-top:190px}
+  .geraete{grid-template-columns:1fr 1fr}
+}
+@media(max-width:620px){
+  body{font-size:17px}
+  main,header{padding-left:18px;padding-right:18px}
+  .zettel{width:142px}
+  #zettel-plus{left:18px}#zettel-minus{right:18px}
+  .hundert{height:130px}#eins{font-size:160px;line-height:116px;height:124px}.null{width:96px;height:125px}
+  .beispiele,.galerie{grid-template-columns:1fr}
+  .beispiele>div+div{border-left:0;border-top:3px dashed var(--himmel)}
+  .pult{padding-left:18px;padding-right:18px}
+  .breit{grid-column:1/-1}
+  .radio-reihe{flex-wrap:wrap}
+  #osterei1{right:-10px;top:42%}
+  dialog{padding:24px 18px}
+}
+@media(prefers-reduced-motion:reduce){#seite{transition:none}#seite.beben,#seite.disco,#flasche,.flocke,.regen,.funkel{animation:none}.gespenst{animation:none;opacity:1}}
+@media print{body::before{content:"Dieses Papier wurde von einem Huhn genehmigt.";display:block;padding:20px;font-size:28px}#fx,#buehne,#meldung,#ruf,#dunkel{display:none!important}}
