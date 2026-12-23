@@ -97,6 +97,11 @@ kbd{padding:2px 9px;border:2px solid var(--tinte);border-bottom-width:4px;border
 .glotze{position:relative}
 #film{position:absolute;left:36.05%;top:17.07%;width:21.86%;height:34.63%;border-radius:12px;pointer-events:none}
 .etikett{font:600 14px var(--fliess);fill:#23285A;text-anchor:middle}
+.klotz{font:600 22px var(--titel);text-anchor:middle}
+.notiztext{font:600 11px var(--fliess);fill:#23285A;text-anchor:middle}
+.geheimschrift{font:600 13px var(--fliess);fill:#23285A;text-anchor:middle}
+#notiz{cursor:pointer;transition:transform 1s ease-in,opacity .3s .8s}
+#notiz.ab{transform:translate(-20px,70px) rotate(50deg);opacity:0;pointer-events:none}
 .spiegeltext{font:600 27px var(--titel);fill:#23285A;text-anchor:middle}
 .anzeige{font:700 9px monospace;fill:#7DF09A;text-anchor:middle}
 .kassette,#auswurf{cursor:pointer}

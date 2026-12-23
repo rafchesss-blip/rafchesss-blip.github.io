@@ -335,6 +335,7 @@ bildKlick('truhe', function () {
   }, 'Es klickt, aber der Deckel klemmt. Was gibt es im Aquarium in genau diesen Farben?');
 });
 bildKlick('dino', dinoSpiel);
+bildKlick('notiz', function (e) { e.stopPropagation(); $('#notiz').classList.add('ab'); rauschen(0.25, 0.3); });
 bildKlick('kuehl', function () { $('#p-kueche').classList.toggle('offen'); ton(300, 0.1); find('pinguin'); });
 var grad = 180;
 bildKlick('ofen', function () {
@@ -405,7 +406,7 @@ function takte(text, wortEnde) {
   for (;;) for (var i = 0; i < plan.length; i++) { f.setAttribute('fill', plan[i][0] ? '#FFE07A' : '#3A3F55'); await warte(plan[i][1] * 320); }
 })();
 
-/* ---------- Opas Fernseher: fünf Kassetten mit Hinweisen ---------- */
+/* ---------- Opas Fernseher: Kassetten mit Hinweisen ---------- */
 var glotze = $('#film').getContext('2d'), filmName = null, filmStart = 0, legtEin = false;
 function schrift(c, text, y, groesse, farbe) { c.font = '700 ' + groesse + 'px "Trebuchet MS",Ubuntu,sans-serif'; c.textAlign = 'center'; c.fillStyle = farbe || '#fff'; c.fillText(text, 160, y); }
 function flaeche(c, farbe, x, y, w, h) { c.fillStyle = farbe; c.fillRect(x, y, w, h); }
@@ -456,6 +457,42 @@ var FILME = {
     var f = weg[(Math.floor(t / 2 + 1) * 12 + 3) % weg.length]; kreis(c, '#1E2B12', 112 + f[0] * 9, 28 + f[1] * 8.5, 3.5);
   }
 };
+/* Echtes Video: kontrollierte Sprengung, Cape Hatteras National Seashore, 2020, gemeinfrei (Wikimedia Commons).
+   Der Filter macht daraus eine alte, ausgeleierte Videokassette. */
+var knallVideo = null, klein = document.createElement('canvas');
+klein.width = 160; klein.height = 120;
+function videoStart() {
+  if (!knallVideo) {
+    knallVideo = document.createElement('video'); knallVideo.src = 'boom.webm'; knallVideo.playsInline = true;
+    /* Ton nur beim ersten Durchlauf, danach stumm weiter */
+    an(knallVideo, 'ended', function () { if (filmName !== 'boom') return; knallVideo.muted = true; knallVideo.currentTime = 0; knallVideo.play().catch(function () {}); });
+  }
+  knallVideo.currentTime = 0; knallVideo.volume = 0.6; knallVideo.muted = !stand.ton;
+  knallVideo.play().catch(function () { knallVideo.muted = true; knallVideo.play().catch(function () {}); });
+}
+function videoStop() { if (knallVideo) knallVideo.pause(); }
+FILME.boom = function (c) {
+  var v = knallVideo, k = klein.getContext('2d'), t = performance.now() / 1000;
+  flaeche(c, '#111', 0, 0, 320, 240);
+  if (!v || v.readyState < 2) { schrift(c, 'Band wird gespult …', 126, 18); return; }
+  if (v.paused && !v.ended) v.play().catch(function () {});
+  k.drawImage(v, 80, 0, 480, 360, 0, 0, 160, 120);
+  /* zittern, Zeilen verschieben, Farben laufen auseinander */
+  var ruck = ruhig ? 0 : Math.sin(t * 9) * 1.2;
+  c.drawImage(klein, ruck, 0, 320, 240);
+  c.globalAlpha = 0.35; c.globalCompositeOperation = 'lighten'; c.drawImage(klein, ruck + 5, 0, 320, 240);
+  c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+  var band = (t * 46) % 300 - 40;
+  for (var i = 0; i < 24; i += 4) if (band + i >= 0 && band + i < 236) c.drawImage(klein, 0, (band + i) / 2, 160, 2, Math.sin(i + t * 20) * 14, band + i, 320, 4);
+  /* vergilbte Farben */
+  c.globalCompositeOperation = 'color'; c.globalAlpha = 0.6; flaeche(c, '#B07A3C', 0, 0, 320, 240);
+  c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+  /* Bandrauschen und Flecken */
+  for (i = 0; i < 90; i++) { c.fillStyle = 'rgba(255,240,210,' + Math.random() * 0.35 + ')'; c.fillRect(Math.random() * 320, Math.random() * 240, 1 + Math.random() * 5, 1); }
+  for (i = 0; i < 14; i++) { c.fillStyle = 'rgba(255,255,255,' + Math.random() * 0.6 + ')'; c.fillRect(Math.random() * 320, 226 + Math.random() * 12, 10 + Math.random() * 60, 1.5); }
+  var rand = c.createRadialGradient(160, 120, 80, 160, 120, 205); rand.addColorStop(0, 'rgba(20,8,0,0)'); rand.addColorStop(1, 'rgba(20,8,0,.75)'); flaeche(c, rand, 0, 0, 320, 240);
+  c.font = '700 17px monospace'; c.textAlign = 'left'; c.fillStyle = '#fff'; c.fillText('PLAY', 18, 30); c.beginPath(); c.moveTo(66, 17); c.lineTo(79, 24); c.lineTo(66, 31); c.fill();
+};
 function schriftLinks(c, text, x, y) { c.font = '700 16px "Trebuchet MS",Ubuntu,sans-serif'; c.textAlign = 'left'; c.fillStyle = '#23285A'; c.fillText(text, x, y); }
 function filmBild() {
   var c = glotze, t = (performance.now() - filmStart) / 1000;
@@ -474,16 +511,17 @@ var filmUhr = null;
 filmBild();
 if (window.IntersectionObserver) new IntersectionObserver(function (e) {
   clearInterval(filmUhr); filmUhr = e[e.length - 1].isIntersecting ? setInterval(filmBild, ruhig ? 500 : 66) : null;
+  if (!filmUhr) videoStop();
 }).observe($('#film')); else setInterval(filmBild, 66);
 function auswerfen() {
   $$('.kassette.drin').forEach(function (k) { k.classList.remove('drin'); });
-  filmName = null; $('#rekorder').textContent = '--:--'; $('#film').setAttribute('aria-label', 'Fernseher, keine Kassette');
+  videoStop(); filmName = null; $('#rekorder').textContent = '--:--'; $('#film').setAttribute('aria-label', 'Fernseher, keine Kassette');
 }
 function einlegen(k) {
   if (legtEin) return; legtEin = true; auswerfen(); ton(220, 0.08, 'square');
   var weg = 'translate(' + (400 - k.dataset.x) + 'px,' + (254 - k.dataset.y) + 'px)';
   k.animate([{ transform: 'none' }, { transform: weg, offset: 0.75 }, { transform: weg + ' scale(1,.1)' }], { duration: ruhig ? 1 : 800, easing: 'ease-in-out' }).onfinish = function () {
-    legtEin = false; k.classList.add('drin'); filmName = k.dataset.film; filmStart = performance.now();
+    legtEin = false; k.classList.add('drin'); filmName = k.dataset.film; filmStart = performance.now(); if (filmName === 'boom') videoStart();
     $('#film').setAttribute('aria-label', 'Fernseher zeigt: ' + $('.etikett', k).textContent);
     ton(120, 0.2, 'square'); rauschen(0.6, 0.15); filmBild();
   };
