@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Leseregal</title>
+<meta name="description" content="PDF-Bücher auf dem iPad lesen, mit Lesezielen und Statistik.">
+<meta name="theme-color" content="#1d4a54">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Leseregal">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="home">
+  <header class="top">
+    <h1>Leseregal</h1>
+    <button class="btn" id="btnStats"></button>
+    <button class="btn primary" id="btnAdd"></button>
+    <input type="file" id="file" accept="application/pdf,.pdf" multiple hidden>
+  </header>
+  <button id="today" aria-label="Tagesziel ändern"></button>
+  <section id="shelf" aria-label="Deine Bücher"></section>
+</main>
+
+<section id="reader" hidden aria-label="Buch lesen">
+  <div id="stage">
+    <div id="sheet"><div class="slot" id="slotL"></div><div class="slot" id="slotR"></div></div>
+    <canvas id="flip" hidden></canvas>
+  </div>
+  <div id="topbar" class="bar" inert></div>
+  <div id="bottombar" class="bar" inert></div>
+  <div id="drawbar" class="bar" inert></div>
+  <button id="jumpback" hidden></button>
+  <button id="zoomreset" hidden></button>
+</section>
+
+<section id="grid" class="full" hidden aria-label="Alle Seiten"></section>
+<section id="stats" class="full" hidden aria-label="Statistik"></section>
+<div id="zoomer" hidden></div>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status"></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
