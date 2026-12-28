@@ -21,7 +21,7 @@ function renderHome() {
     ${t.goal ? `<span class="track"><i style="width:${Math.min(100, t.have / t.goal * 100)}%"></i></span>` : ''}
     <span>${t.goal && t.have >= t.goal ? 'Geschafft!' : st > 1 ? st + ' Tage in Folge' : 'Ziel ändern'}</span>`;
   $('#shelf').innerHTML = list.map(b => {
-    const left = timeLeft(b, app.turns), g = bookGoal(b);
+    const left = timeLeft(b, app.turns), g = bookGoal(b, app.turns);
     const info = b.finished ? 'Ausgelesen' : g && !g.over ? `Heute ${g.done} von ${g.perDay} Seiten` : left ? 'Noch ' + duration(left) : `${nf(b.pages)} Seiten`;
     return `<div class="place" data-id="${b.id}"><button class="stand" aria-label="${esc(b.title)} öffnen, ${percent(b)} Prozent gelesen">${bookHtml(b)}</button>
       <div class="tag"><div><strong>${esc(b.title)}</strong><span>${info}</span></div><button class="more" aria-label="Mehr zu ${esc(b.title)}">${icon('more')}</button></div></div>`;
@@ -187,20 +187,27 @@ addEventListener('drop', e => { e.preventDefault(); if (!reader.isOpen()) addFil
 $('#today').onclick = async () => {
   const g = { ...app.set.goal };
   const html = () => `<h2>Dein Tagesziel</h2><div class="seg">${[['pages', 'Seiten'], ['minutes', 'Minuten'], ['none', 'Kein Ziel']].map(([k, t]) => `<button type="button" data-k="${k}" aria-pressed="${g.type === k}">${t}</button>`).join('')}</div>
-    ${g.type === 'none' ? '' : `<div class="stepper"><button type="button" data-d="-5" aria-label="5 weniger">−</button><output>${g.n}</output><button type="button" data-d="5" aria-label="5 mehr">+</button><span>${g.type === 'pages' ? 'Seiten' : 'Minuten'} am Tag</span></div>`}
+    ${g.type === 'none' ? '' : `<div class="stepper"><button type="button" data-d="-1" aria-label="1 weniger">−</button><input inputmode="numeric" maxlength="3" autocomplete="off" aria-label="Tagesziel" value="${g.n}"><button type="button" data-d="1" aria-label="1 mehr">+</button><span>${g.type === 'pages' ? 'Seiten' : 'Minuten'} am Tag</span></div>`}
     <div class="row"><button class="btn" value="">Abbrechen</button><button class="btn primary" value="ok">Ziel speichern</button></div>`;
   const v = await dialog(html(), d => {
     const f = d.querySelector('form');
     f.addEventListener('click', e => {
       const b = e.target.closest('[data-k],[data-d]'); if (!b) return;
-      if (b.dataset.k) g.type = b.dataset.k; else g.n = Math.max(5, Math.min(500, g.n + +b.dataset.d));
-      f.innerHTML = html();
+      if (b.dataset.k) { g.type = b.dataset.k; f.innerHTML = html(); return; }
+      g.n = Math.max(1, Math.min(999, g.n + +b.dataset.d));
+      f.querySelector('.stepper input').value = g.n;
+    });
+    f.addEventListener('focusin', e => { if (e.target.matches('.stepper input')) e.target.select(); });
+    f.addEventListener('input', e => {
+      if (!e.target.matches('.stepper input')) return;
+      e.target.value = e.target.value.replace(/[^0-9]/g, '');
+      g.n = +e.target.value || g.n;  // leer oder 0: letzte gültige Zahl behalten
     });
   });
   if (v === 'ok') { app.set.goal = g; saveSet(); renderHome(); }
 };
 async function bookSheet(b) {
-  const mine = app.turns.filter(t => t.book === b.id), s = sum(mine), v = wpm(mine), left = timeLeft(b, app.turns), g = bookGoal(b);
+  const mine = app.turns.filter(t => t.book === b.id), s = sum(mine), v = wpm(mine), left = timeLeft(b, app.turns), g = bookGoal(b, app.turns);
   const row = (k, val) => `<div><dt>${k}</dt><dd>${val}</dd></div>`;
   const r = await dialog(`<h2>${esc(b.title)}</h2><dl>
       ${row('Gelesen', `${percent(b)} %, Seite ${b.page} von ${b.pages}`)}${row('Lesezeit', duration(s.ms))}
@@ -211,7 +218,7 @@ async function bookSheet(b) {
     <p id="per">${g ? g.over ? 'Das Datum ist vorbei. Wähl ein neues.' : `Dafür brauchst du ${g.perDay} Seiten am Tag.` : 'Mit einem Datum rechnet die App aus, wie viele Seiten du am Tag brauchst.'}</p>
     <div class="row"><button class="btn danger" value="del">Löschen</button><button class="btn" value="again">Von vorn beginnen</button><button class="btn primary" value="ok">Speichern</button></div>`, d => {
     d.querySelector('#due').onchange = e => {
-      const n = e.target.value && bookGoal({ ...b, due: e.target.value });
+      const n = e.target.value && bookGoal({ ...b, due: e.target.value }, app.turns);
       d.querySelector('#per').textContent = !n ? 'Kein Zieldatum.' : n.over ? 'Das Datum ist vorbei. Wähl ein neues.' : `Dafür brauchst du ${n.perDay} Seiten am Tag.`;
     };
   });

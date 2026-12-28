@@ -26,7 +26,7 @@ export const saveInk = (id, p, strokes) => guard(strokes.length ? db.put('ink', 
 export function today() {
   const s = sum(app.turns.filter(t => t.day === dayKey())), g = app.set.goal;
   const have = g.type === 'minutes' ? Math.floor(s.ms / 60000) : s.pages;
-  return { ...s, have, goal: g.type === 'none' ? 0 : g.n, unit: g.type === 'minutes' ? 'Minuten' : 'Seiten' };
+  return { ...s, have, goal: g.type === 'none' ? 0 : g.n, unit: (g.type === 'minutes' ? 'Minute' : 'Seite') + (g.n === 1 ? '' : 'n') };
 }
 export function addTurn(t) {
   const before = today();

@@ -144,7 +144,7 @@ dialog :focus-visible { outline-color: #2f7f8f; }
 dialog input { width: 100%; min-height: 46px; padding: 0 12px; border: 1.5px solid #9db3b6; border-radius: 10px; background: #fff; color: var(--ink); -webkit-user-select: text; user-select: text; -webkit-appearance: none; appearance: none; }
 dialog label { font-weight: 600; display: grid; gap: 4px; }
 dl { margin: 0; } dl div { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; border-bottom: 1px solid #dfe8e8; } dt { color: #4b6165; } dd { margin: 0; text-align: right; font-weight: 600; }
-.stepper { display: flex; align-items: center; gap: 12px; } .stepper button { width: 48px; height: 48px; border-radius: 50%; background: #dfe8e8; font-size: 26px; line-height: 1; } .stepper output { min-width: 64px; text-align: center; font: 700 34px/1 var(--slab); }
+.stepper { display: flex; align-items: center; gap: 12px; } .stepper button { width: 48px; height: 48px; border-radius: 50%; background: #dfe8e8; font-size: 26px; line-height: 1; } .stepper input { width: 96px; min-height: 56px; padding: 0 4px; text-align: center; font: 700 34px/1 var(--slab); }
 .scroll { max-height: 52dvh; overflow-y: auto; display: flex; flex-direction: column; -webkit-overflow-scrolling: touch; }
 .line { display: flex; justify-content: space-between; gap: 16px; text-align: left; min-height: 44px; align-items: center; padding: 6px 12px; border-bottom: 1px solid #e3eaea; flex: none; }
 .line:focus-visible { outline-offset: -3px; } .scroll h3 { padding: 10px 0 4px; }

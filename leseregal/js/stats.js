@@ -57,13 +57,14 @@ export function duration(ms) {
   if (m < 60) return m + ' Min.';
   return Math.floor(m / 60) + ' Std.' + (m % 60 ? ' ' + (m % 60) + ' Min.' : '');
 }
-// Buchziel: Seiten pro Tag, gerechnet ab dem Stand von heute früh
-export function bookGoal(b, now = new Date()) {
+// Buchziel: Seiten pro Tag, gerechnet ab dem Stand von heute früh.
+// Geschafft sind nur wirklich gelesene Seiten, übersprungene zählen nicht.
+export function bookGoal(b, turns, now = new Date()) {
   if (!b.due) return null;
   const today = dayKey(now), start = b.dayStart?.day === today ? b.dayStart.page : b.page;
   const [y, m, d] = b.due.split('-').map(Number);
   const days = Math.round((new Date(y, m - 1, d) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5) + 1;
   if (days < 1) return { over: true };
   const perDay = Math.ceil((b.pages - start + 1) / days);
-  return { days, perDay, done: Math.max(0, (b.finished ? b.pages + 1 : b.page) - start) };
+  return { days, perDay, done: sum(turns.filter(t => t.book === b.id && t.day === today)).pages };
 }

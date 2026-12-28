@@ -42,6 +42,7 @@ async function recordTurn(sp, ms) {
   for (const p of pages) words += await wordsOf(b, pdf, p);
   const j = judge(words, ms);
   if (j.read) addTurn({ book: b.id, t: Date.now(), day: dayKey(), pages: pages.length, words, ms: Math.round(j.ms), speed: j.speed });
+  if (j.read && book === b && menu) updateBars();
   return j.read;
 }
 
@@ -482,7 +483,7 @@ function updateBars() {
   el.top.querySelector('[data-a=mark]').setAttribute('aria-pressed', isMarked());
   el.bottom.querySelector('input').value = first(spread);
   el.bottom.querySelector('strong').textContent = label(spread);
-  const left = timeLeft(book, app.turns), goal = bookGoal(book);
+  const left = timeLeft(book, app.turns), goal = bookGoal(book, app.turns);
   const speed = wpm(app.turns.filter(t => t.book === book.id));
   el.bottom.querySelector('.more-info').innerHTML = [
     goal && !goal.over && !book.finished && `Heute ${goal.done} von ${goal.perDay} Seiten`,

@@ -30,6 +30,11 @@ let settle;
 const dlg = $('#dlg');
 dlg.addEventListener('close', () => { const s = settle; settle = null; s?.(dlg.returnValue); });
 dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(''); });
+// Enter im Textfeld meint den Hauptknopf, nicht den ersten Knopf (Abbrechen oder Löschen)
+dlg.addEventListener('keydown', e => {
+  const main = e.key === 'Enter' && e.target.matches('input') && dlg.querySelector('.btn.primary');
+  if (main) { e.preventDefault(); main.click(); }
+});
 export function dialog(html, wire) {
   settle?.(''); settle = null;
   if (dlg.open) dlg.close();
