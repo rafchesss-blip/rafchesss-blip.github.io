@@ -3,17 +3,22 @@ import { $, icon, esc, nf, toast, dialog, calm } from './ui.js';
 import { app, saveBook, saveSet, saveInk, addTurn } from './state.js';
 import { openPdf, pageText, countBook, renderPage, makeCanvas, freeCanvas } from './pdf.js';
 import { judge, countWords, dayKey, timeLeft, duration, wpm, bookGoal } from './stats.js';
-import { drawInk, drawStroke, hits } from './ink.js';
+import { drawInk, drawStroke, drawTail, hits } from './ink.js';
 import { drawLeaf } from './flip.js';
+import { createFlipper } from './flipgl.js';
 
 const el = { reader: $('#reader'), stage: $('#stage'), sheet: $('#sheet'), L: $('#slotL'), R: $('#slotR'),
-  flip: $('#flip'), top: $('#topbar'), bottom: $('#bottombar'), draw: $('#drawbar'), jump: $('#jumpback'),
+  flip: $('#flip'), menu: $('#menubar'), top: $('#topbar'), bottom: $('#bottombar'), draw: $('#drawbar'), jump: $('#jumpback'),
   zoomreset: $('#zoomreset'), grid: $('#grid') };
 const PAPER = { light: '#ffffff', sepia: '#f4e8cd', night: '#15191b' };
 let book, pdf, ink, session = 0, onClosed = () => {};
 let W, H, dpr, box, double, spread, cache = new Map(), texts = [];
 let menu = false, drawing = false, overlay = 0, flip = null, zoom = { s: 1, x: 0, y: 0 }, backTo = null;
 export const isOpen = () => !!book;
+const wait = ms => new Promise(r => setTimeout(r, ms));
+let gl;                                                   // Umblättern auf der Grafikkarte; null: flip.js als Ersatz
+let paused = [];                                          // Rendern, das während des Umblätterns ruht
+function resume() { const p = paused; paused = []; p.forEach(f => f()); }
 
 /* ---------- Lesezeit ---------- */
 // Läuft nur, wenn die Seite wirklich offen vor dir liegt: nicht im Menü, beim Malen oder im Hintergrund.
@@ -64,9 +69,16 @@ function layout() {
   for (const s of [el.L, el.R]) Object.assign(s.style, { width: w + 'px', height: h + 'px', top: box.top + 'px' });
   el.L.style.left = box.spine - w + 'px'; el.R.style.left = box.spine + 'px';
   el.reader.classList.toggle('double', double);
-  el.flip.width = W * dpr; el.flip.height = H * dpr;
+  if (gl === undefined) gl = createFlipper(el.flip);
+  sizeFlip();
 }
-function dropEntry(e) { e.gen++; e.task?.cancel(); freeCanvas(e.base); freeCanvas(e.ink); e.el.remove(); }
+// Schafft das Gerät die Animation nicht flüssig, wird nur sie gröber gezeichnet, nicht die Seite
+let coarse = 1;
+function sizeFlip() {
+  const w = Math.round(W * dpr * coarse), h = Math.round(H * dpr * coarse);
+  if (el.flip.width !== w || el.flip.height !== h) { el.flip.width = w; el.flip.height = h; }
+}
+function dropEntry(e) { e.gen++; e.task?.cancel(); gl?.free(e.tex); e.tex = null; freeCanvas(e.base); freeCanvas(e.ink); e.el.remove(); }
 function dropCache() { cache.forEach(dropEntry); cache.clear(); }
 function entry(p) {
   let e = cache.get(p);
@@ -79,6 +91,31 @@ function entry(p) {
   }
   e.el.classList.toggle('marked', !!book.marks?.includes(p));
   return e;
+}
+// Bild der Seite samt Zeichnung als Textur
+let scratch;
+function texOf(e) {
+  if (!e.px) return null;
+  if (gl.valid(e.tex)) return e.tex;
+  let src = e.base;
+  const w = Math.round(box.w * dpr), h = Math.round(box.h * dpr);
+  if (e.ink.width > 1 || e.px > w) {
+    scratch ??= makeCanvas(1, 1);
+    if (scratch.width !== w || scratch.height !== h) { scratch.width = w; scratch.height = h; }
+    const c = scratch.getContext('2d');
+    c.drawImage(e.base, 0, 0, w, h);
+    if (e.ink.width > 1) c.drawImage(e.ink, 0, 0, w, h);
+    src = scratch;
+  }
+  return e.tex = gl.upload(src);
+}
+function staleTex(e) { gl?.free(e.tex); e.tex = null; }
+// Die Zeichenebene belegt nur Speicher, wenn auf der Seite etwas gemalt ist
+function paintInk(e, strokes = ink.get(e.p), force) {
+  const on = (strokes?.length || force) && e.px, w = on ? e.base.width : 1, h = on ? e.base.height : 1;
+  if (e.ink.width !== w || e.ink.height !== h) { e.ink.width = w; e.ink.height = h; }
+  if (on) drawInk(e.ink, strokes, night());
+  staleTex(e);
 }
 function themed(canvas) {
   const c = canvas.getContext('2d'), fill = (op, col) => { c.globalCompositeOperation = op; c.fillStyle = col; c.fillRect(0, 0, canvas.width, canvas.height); };
@@ -98,7 +135,12 @@ function render(e, quality = 1) {
   e.want = px;
   return e.busy = (async () => {
     let c;
-    try { c = await renderPage(doc, e.p, px, py, t => { e.task = t; if (gen !== e.gen) t.cancel(); }); }
+    try { c = await renderPage(doc, e.p, px, py, t => {
+      e.task = t;
+      // Während geblättert wird, rechnen nur Seiten weiter, die gerade gebraucht werden
+      t.onContinue = go => flip && e.p !== flip.to.l && e.p !== flip.to.r ? paused.push(go) : go();
+      if (gen !== e.gen) t.cancel();
+    }); }
     catch (err) {
       if (gen === e.gen) { e.want = 0; if (err?.name !== 'RenderingCancelledException') console.error(err); }
       return;
@@ -107,8 +149,7 @@ function render(e, quality = 1) {
     themed(c);
     e.base.replaceWith(c); freeCanvas(e.base);
     e.base = c; e.px = px; e.want = 0; e.task = null;
-    e.ink.width = px; e.ink.height = py;
-    drawInk(e.ink, ink.get(e.p), night());
+    paintInk(e);
     if (flip) paintFlip();
   })();
 }
@@ -120,13 +161,24 @@ function put(slot, p) {
 function show(s) { put(el.L, s.l); put(el.R, s.r); }
 async function renderAround() {
   const me = spread, my = session, q = zoom.s > 1.05 ? Math.min(zoom.s, 3) : 1;
-  const vis = [me.l, me.r].filter(Boolean), keep = double ? 4 : 2;
+  const vis = [me.l, me.r].filter(Boolean), keep = double ? 2 : 1;
   for (const [p, e] of cache) if (p < first(me) - keep || p > last(me) + keep) { dropEntry(e); cache.delete(p); }
   await Promise.all(vis.map(p => render(entry(p), q)));
-  for (const d of double ? [1, 2, -1, -2] : [1, -1, 2]) {
-    if (me !== spread || my !== session) return;
+  const near = [];
+  for (const d of double ? [1, 2, -1, -2] : [1, -1]) {
     const p = d > 0 ? last(me) + d : first(me) + d;
-    if (p >= 1 && p <= book.pages) await render(entry(p));
+    if (p < 1 || p > book.pages) continue;
+    near.push(p);
+    while (flip) await wait(60);
+    if (me !== spread || my !== session) return;
+    await render(entry(p));
+  }
+  // Texturen vorab laden, damit das Umblättern ohne Verzögerung startet
+  for (const p of gl ? [...vis, ...near] : []) {
+    await wait(30);
+    while (flip || g) await wait(60);
+    if (me !== spread || my !== session) return;
+    if (cache.has(p)) texOf(cache.get(p));
   }
 }
 function settle(s, { jump = false } = {}) {
@@ -147,7 +199,7 @@ function beginFlip(dir) {
   const to = neighbor(dir);
   if (!to) return false;
   resetZoom();
-  const from = spread, img = p => p ? [entry(p).base, entry(p).ink] : null;
+  const from = spread, img = p => !p ? null : gl ? texOf(entry(p)) : [entry(p).base, entry(p).ink];
   flip = { dir, to, from, q: 0, ms: clock.get(),
     front: () => img(dir > 0 ? from.r : to.r), back: () => double ? img(dir > 0 ? to.l : from.l) : null };
   if (double) show(dir > 0 ? { l: from.l, r: to.r } : { l: to.l, r: from.r });
@@ -158,16 +210,20 @@ function beginFlip(dir) {
   return true;
 }
 function paintFlip() {
-  const c = el.flip.getContext('2d'), t = flip.dir > 0 ? flip.q : 1 - flip.q;
-  c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+  const t = flip.dir > 0 ? flip.q : 1 - flip.q;
   el.flip.style.opacity = !double && t > .72 ? Math.max(0, 1 - (t - .72) / .28) : 1;
-  drawLeaf(c, { spine: box.spine, top: box.top, w: box.w, h: box.h, t, double, front: flip.front(), back: flip.back(),
-    paper: PAPER[app.set.theme], blank: night() ? '#2a3135' : null, camX: W / 2, camY: H / 2 });
+  const o = { spine: box.spine, top: box.top, w: box.w, h: box.h, t, double, front: flip.front(), back: flip.back(),
+    paper: PAPER[app.set.theme], blank: night() ? '#2a3135' : null, camX: W / 2, camY: H / 2, W, H };
+  if (gl) return gl.draw(o);
+  const c = el.flip.getContext('2d');
+  c.setTransform(dpr * coarse, 0, 0, dpr * coarse, 0, 0); c.clearRect(0, 0, W, H);
+  drawLeaf(c, o);
 }
 function endFlip(commit) {
   if (!flip) return;
-  const f = flip; cancelAnimationFrame(f.raf); flip = null;
+  const f = flip; cancelAnimationFrame(f.raf); cancelAnimationFrame(f.drag); flip = null;
   el.flip.hidden = true;
+  resume();
   if (!commit) { show(f.from); return; }
   settle(f.to);
   afterTurn(f.dir, f.from, f.ms);
@@ -177,13 +233,21 @@ function afterTurn(dir, from, ms) {
   if (backTo && ++backTo.turns > 3) { backTo = null; updateBars(); }
 }
 function runFlip(commit, soft) {
+  cancelAnimationFrame(flip.drag);
   const f = flip, q0 = f.q, q1 = commit ? 1 : 0, dur = Math.max(170, (soft ? 640 : 420) * Math.abs(q1 - q0)), t0 = performance.now();
   f.commit = commit;
+  let frames = 0;
   const step = () => {
     if (flip !== f) return;
     const k = Math.min(1, Math.max(0, (performance.now() - t0) / dur));
     f.q = q0 + (q1 - q0) * (soft ? (k < .5 ? 2 * k * k : 1 - (2 - 2 * k) ** 2 / 2) : 1 - (1 - k) ** 2);
-    if (k >= 1) return endFlip(commit);
+    if (k >= 1) {
+      const slow = dur > 300 && frames / dur * 1000 < 27 && coarse > .5;
+      endFlip(commit);
+      if (slow) { coarse = Math.max(.5, coarse - .25); sizeFlip(); }
+      return;
+    }
+    frames++;
     paintFlip();
     f.raf = requestAnimationFrame(step);
   };
@@ -265,8 +329,9 @@ el.stage.addEventListener('pointermove', e => {
     const now = performance.now();
     if (now > g.lt) g.v = (e.clientX - g.lx) / (now - g.lt);
     g.lx = e.clientX; g.lt = now;
-    flip.q = Math.max(0, Math.min(.98, -dx * g.dir / (box.w * (double ? 1.7 : .95))));
-    paintFlip();
+    const f = flip;
+    f.q = Math.max(0, Math.min(.98, -dx * g.dir / (box.w * (double ? 1.7 : .95))));
+    f.drag ||= requestAnimationFrame(() => { f.drag = 0; if (flip === f) paintFlip(); });
   }
 });
 function up(e) {
@@ -311,8 +376,9 @@ function startStroke(e) {
   const s = app.set.ink, en = entry(hit.p), before = ink.get(hit.p) || [];
   g = { type: 'ink', pen: e.pointerType === 'pen', ...hit, en, before, now: before };
   if (s.tool === 'eraser') return erase(e);
-  g.keep = makeCanvas(en.ink.width, en.ink.height);
-  g.keep.getContext('2d').drawImage(en.ink, 0, 0);
+  // Der laufende Strich liegt auf einer eigenen Ebene, der Rest der Seite bleibt unberührt
+  g.live = makeCanvas(en.base.width, en.base.height); g.done = 0;
+  en.el.append(g.live);
   g.stroke = { tool: s.tool, color: s.tool === 'marker' ? s.marker : s.color,
     w: (s.tool === 'marker' ? .028 : .0042) * s.w, pts: [...at(e, hit.r), press(e)] };
   paintStroke();
@@ -321,10 +387,9 @@ const press = e => e.pointerType === 'pen' && e.pressure ? e.pressure : .5;
 function paintStroke() {
   if (g?.type !== 'ink' || !g.stroke) return;
   g.raf = 0;
-  const c = g.en.ink.getContext('2d');
-  c.clearRect(0, 0, g.en.ink.width, g.en.ink.height);
-  c.drawImage(g.keep, 0, 0);
-  drawStroke(c, g.en.ink.width, g.stroke, night());
+  const c = g.live.getContext('2d'), w = g.live.width;
+  if (g.stroke.tool === 'marker') { c.clearRect(0, 0, w, g.live.height); drawStroke(c, w, g.stroke, night()); }
+  else { drawTail(c, w, g.stroke, g.done, night()); g.done = g.stroke.pts.length; }
 }
 function moveStroke(e) {
   const evs = e.getCoalescedEvents?.() || [];
@@ -337,20 +402,21 @@ function moveStroke(e) {
 }
 function erase(e) {
   const [x, y] = at(e, g.r), left = g.now.filter(s => !hits(s, x, y, .012));
-  if (left.length !== g.now.length) { g.now = left; drawInk(g.en.ink, left, night()); }
+  if (left.length !== g.now.length) { g.now = left; paintInk(g.en, left, true); }
 }
-function cancelStroke(k = g) { cancelAnimationFrame(k.raf); freeCanvas(k.keep); if (cache.get(k.p)) drawInk(k.en.ink, k.before, night()); g = null; }
+function dropLive(k) { cancelAnimationFrame(k.raf); if (k.live) { k.live.remove(); freeCanvas(k.live); } }
+function cancelStroke(k = g) { dropLive(k); if (cache.get(k.p) === k.en) paintInk(k.en, k.before); g = null; }
 function endStroke(k) {
-  cancelAnimationFrame(k.raf); freeCanvas(k.keep);
   const after = k.stroke ? [...k.before, k.stroke] : k.now;
   if (after === k.before) return;
   undo.push({ p: k.p, before: k.before, after }); redo = [];
   setInk(k.p, after);
+  dropLive(k);
 }
 function setInk(p, strokes) {
   if (strokes.length) ink.set(p, strokes); else ink.delete(p);
   saveInk(book.id, p, strokes);
-  const e = cache.get(p); if (e?.px) drawInk(e.ink, strokes, night());
+  const e = cache.get(p); if (e?.px) paintInk(e, strokes);
   drawBar();
 }
 function step(from, to, key) {
@@ -395,7 +461,7 @@ el.draw.addEventListener('click', e => {
 /* ---------- Menü ---------- */
 function setMenu(on) {
   menu = on;
-  for (const b of [el.top, el.bottom]) { b.classList.toggle('on', on); b.inert = !on; }
+  el.menu.classList.toggle('on', on); el.menu.inert = !on;
   if (on) updateBars();
   clock.sync();
 }
@@ -403,8 +469,7 @@ const label = s => s.l && s.r ? `Seiten ${s.l} und ${s.r} von ${book.pages}` : `
 const isMarked = () => [spread.l, spread.r].some(p => p && book.marks?.includes(p));
 function buildBars() {
   const b = (a, i, t) => `<button data-a="${a}">${icon(i)}<span>${t}</span></button>`;
-  el.top.innerHTML = `${b('home', 'back', 'Regal')}<h2>${esc(book.title)}</h2>
-    ${b('contents', 'list', 'Inhalt')}${b('search', 'search', 'Suchen')}${b('grid', 'grid', 'Alle Seiten')}${b('draw', 'pen', 'Malen')}${b('view', 'view', 'Ansicht')}${b('mark', 'mark', 'Lesezeichen')}`;
+  el.top.innerHTML = `${b('home', 'back', 'Regal')}<h2>${esc(book.title)}</h2>${b('contents', 'list', 'Inhalt')}${b('search', 'search', 'Suchen')}${b('grid', 'grid', 'Alle Seiten')}${b('draw', 'pen', 'Malen')}${b('view', 'view', 'Ansicht')}${b('mark', 'mark', 'Lesezeichen')}`;
   el.bottom.innerHTML = `<input type="range" min="1" max="${book.pages}" aria-label="Seite wählen"><div class="info"><strong></strong><div class="more-info"></div></div>`;
   const r = el.bottom.querySelector('input');
   r.oninput = () => { el.bottom.querySelector('strong').textContent = label(spreadFor(+r.value)); };
@@ -596,7 +661,7 @@ export async function open(b, ask, closed) {
   clock.reset(b.carry?.page === first(spread) ? b.carry.ms : 0);
   updateBars();
   await Promise.race([Promise.all([spread.l, spread.r].filter(Boolean).map(p => render(entry(p)))), new Promise(r => setTimeout(r, 4000))]);
-  renderAround().then(() => countBook(b, doc, () => my !== session, () => saveBook(b))).catch(console.error);
+  renderAround().then(() => wait(2500)).then(() => countBook(b, doc, () => my !== session, () => saveBook(b), () => !!(flip || g || menu || overlay))).catch(console.error);
   keepAwake();
   return true;
 }

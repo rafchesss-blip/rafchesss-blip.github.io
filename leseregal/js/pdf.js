@@ -22,16 +22,18 @@ export async function pageText(pdf, p) {
   return c.items.map(i => (i.str ?? '') + (i.hasEOL ? '\n' : '')).join('');
 }
 // Zählt fehlende Seiten im Hintergrund nach. stop() bricht ab.
-export async function countBook(book, pdf, stop, save) {
+// Bewusst langsam und mit Pausen (busy), damit nichts ruckelt.
+export async function countBook(book, pdf, stop, save, busy = () => false) {
   book.words ??= [];
   while (book.words.length < book.pages) {
     if (stop()) return;
+    if (busy()) { await new Promise(r => setTimeout(r, 250)); continue; }
     let n = 0;
     try { n = countWords(await pageText(pdf, book.words.length + 1)); } catch { /* unlesbare Seite: 0 */ }
     if (stop()) return;
     book.words.push(n);
     if (book.words.length % 40 === 0) await save();
-    if (book.words.length % 4 === 0) await new Promise(r => setTimeout(r, 8));
+    await new Promise(r => setTimeout(r, 25));
   }
   await save();
 }

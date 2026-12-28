@@ -6,6 +6,8 @@
   --row: 340px;
   --st: env(safe-area-inset-top); --sb: env(safe-area-inset-bottom); --sl: env(safe-area-inset-left); --sr: env(safe-area-inset-right);
 }
+/* Vom Home-Bildschirm gestartet legt iPadOS oben einen Unschärfe-Streifen über die Seite: Abstand halten */
+@media (display-mode: standalone) and (pointer: coarse) { :root { --st: max(env(safe-area-inset-top), 32px); } }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--wall); }
@@ -39,10 +41,10 @@ p { margin: 0; }
 #shelf { flex: 1 0 auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(212px, 1fr)); grid-auto-rows: var(--row); align-content: start;
   padding: 0 calc(16px + var(--sr)) var(--sb) calc(16px + var(--sl));
   background: repeating-linear-gradient(var(--deep) 0, #19424b 46px, var(--wall) 150px, var(--wall) 266px, var(--board) 266px, var(--board) 280px, var(--edge) 280px, #2d6774 337px, var(--deep) 337px, var(--deep) 340px); }
-.place { position: relative; height: var(--row); min-width: 0; }
+.place { position: relative; height: var(--row); min-width: 0; content-visibility: auto; contain-intrinsic-size: auto var(--row); }
 .stand { position: absolute; inset: 0 0 66px; width: 100%; display: flex; align-items: flex-end; justify-content: center; perspective: 1000px; perspective-origin: 50% 20%; }
 .stand:focus-visible { outline-offset: -6px; }
-.stand::after { content: ""; position: absolute; bottom: -4px; left: 50%; width: 170px; height: 16px; margin-left: -80px; border-radius: 50%; background: rgba(6, 20, 24, .5); filter: blur(7px); }
+.stand::after { content: ""; position: absolute; bottom: -9px; left: 50%; width: 196px; height: 26px; margin-left: -92px; border-radius: 50%; background: radial-gradient(closest-side, rgba(6, 20, 24, .6), rgba(6, 20, 24, .35) 55%, transparent); }
 .book { position: relative; z-index: 1; display: block; width: var(--w); height: var(--h); transform-style: preserve-3d; transform: rotateX(-5deg) rotateY(30deg); transition: transform .25s; }
 .stand:active .book { transform: rotateX(-5deg) rotateY(16deg) translateZ(18px); }
 @media (hover: hover) { .stand:hover .book { transform: rotateX(-5deg) rotateY(20deg) translateZ(12px); } }
@@ -54,7 +56,7 @@ p { margin: 0; }
 .leaves { transform: translateZ(calc(var(--t) / 2 - 1px)); background: #fbfbf8; margin: 3px 4px 3px 3px; }
 .spine { left: 0; top: 0; width: var(--t); height: 100%; margin-left: calc(var(--t) / -2); transform: rotateY(-90deg); background: linear-gradient(90deg, rgba(0,0,0,.34), rgba(0,0,0,.06) 45%, rgba(0,0,0,.2)), var(--c); color: var(--ct); overflow: hidden; }
 .spine b { position: absolute; left: 50%; top: 12px; width: calc(var(--h) - 24px); transform-origin: 0 0; transform: rotate(90deg) translateY(-50%); font: 700 12px/1.2 var(--slab); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.topedge { left: 3px; right: 3px; top: 3px; height: var(--t); margin-top: calc(var(--t) / -2); transform: rotateX(90deg); background: repeating-linear-gradient(0deg, #fdfdfa 0 1px, #d9dcd6 1px 2px); }
+.topedge { left: 3px; right: 3px; top: 3px; height: calc(var(--t) - 4px); margin-top: calc(var(--t) / -2 + 2px); transform: rotateX(90deg); background: repeating-linear-gradient(0deg, #fdfdfa 0 1px, #d9dcd6 1px 2px); }
 /* Leseband: je weiter gelesen, desto länger */
 .front em { position: absolute; right: 12px; top: -5px; width: 46px; height: calc(48px + (var(--h) - 74px) * var(--p) / 100); display: flex; align-items: flex-end; justify-content: center; padding-bottom: 15px;
   background: linear-gradient(90deg, #dd9f27, var(--ribbon) 25%, #f9cb68 60%, var(--ribbon)); color: var(--ink); font: 700 14px/1 var(--ui); font-style: normal; white-space: nowrap; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 10px), 0 100%); }
@@ -85,14 +87,15 @@ p { margin: 0; }
 #flip { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .bar { position: absolute; left: 0; right: 0; z-index: 3; background: var(--wall); color: var(--on); display: flex; align-items: center; visibility: hidden; transition: transform .22s ease-out, visibility 0s .22s; }
 .bar.on { transform: none !important; visibility: visible; transition: transform .22s ease-out; }
-#topbar { top: 0; transform: translateY(-100%); padding: calc(6px + var(--st)) calc(14px + var(--sr)) 6px calc(14px + var(--sl)); gap: 2px; }
+#menubar { bottom: 0; transform: translateY(100%); flex-direction: column; align-items: stretch; }
+#topbar { display: flex; align-items: center; padding: 0 calc(14px + var(--sr)) calc(10px + var(--sb)) calc(14px + var(--sl)); gap: 2px; }
 #topbar h2 { flex: 1; min-width: 0; font-size: 19px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 12px; }
 .bar button:not(.btn) { min-width: 58px; min-height: 52px; padding: 4px 8px; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 13px; font-weight: 600; }
 .bar button:not(.btn):active { background: var(--board); }
 .bar button[aria-pressed=true]:not(.dot) { color: var(--ribbon); }
 #topbar [aria-pressed=true] .i { fill: currentColor; }
 .bar button:disabled { opacity: .4; }
-#bottombar { bottom: 0; transform: translateY(100%); flex-direction: column; align-items: stretch; gap: 4px; padding: 12px calc(28px + var(--sr)) calc(16px + var(--sb)) calc(28px + var(--sl)); }
+#bottombar { display: flex; flex-direction: column; gap: 2px; padding: 10px calc(28px + var(--sr)) 8px calc(28px + var(--sl)); }
 #bottombar .info { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 24px; font-variant-numeric: tabular-nums; }
 .more-info { display: flex; flex-wrap: wrap; gap: 2px 28px; color: var(--soft); }
 input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 40px; margin: 0; background: linear-gradient(var(--deep), var(--deep)) center / 100% 6px no-repeat; }
@@ -149,6 +152,7 @@ dl { margin: 0; } dl div { display: flex; justify-content: space-between; gap: 1
 
 #toast { position: fixed; z-index: 20; left: 50%; bottom: calc(32px + var(--sb)); transform: translate(-50%, 20px); max-width: min(560px, calc(100vw - 32px)); padding: 13px 20px; border-radius: 12px; background: var(--paper); color: var(--ink); font-weight: 600; box-shadow: 0 8px 30px rgba(4, 14, 17, .45); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .2s, transform .2s, visibility 0s .2s; }
 #toast.on { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition: opacity .2s, transform .2s; }
+.dim { position: absolute; inset: 0; background: var(--deep); }
 #zoomer { position: fixed; inset: 0; z-index: 10; perspective: 2200px; overflow: hidden; }
 
 @media (max-width: 620px) {

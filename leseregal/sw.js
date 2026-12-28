@@ -1,7 +1,8 @@
-// Macht die App offline nutzbar. Bücher liegen in IndexedDB, nicht hier.
-const CACHE = 'leseregal-1', VENDOR = 'leseregal-pdfjs-5.7.284';
+// Macht die App offline nutzbar. Bei jeder Änderung die Nummer in CACHE erhöhen, sonst kommt sie nicht an.
+// Bücher liegen in IndexedDB, nicht hier.
+const CACHE = 'leseregal-2', VENDOR = 'leseregal-pdfjs-5.7.284';
 const APP = ['./', 'style.css', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-192.png',
-  ...['app', 'state', 'db', 'ui', 'pdf', 'reader', 'flip', 'ink', 'stats'].map(n => 'js/' + n + '.js')];
+  ...['app', 'state', 'db', 'ui', 'pdf', 'reader', 'flip', 'flipgl', 'ink', 'stats'].map(n => 'js/' + n + '.js')];
 const LIB = ['vendor/pdf.min.mjs', 'vendor/pdf.worker.min.mjs',
   'vendor/iccs/CGATS001Compat-v2-micro.icc',
   'vendor/standard_fonts/FoxitDingbats.pfb',
@@ -36,7 +37,7 @@ self.addEventListener('activate', e => e.waitUntil((async () => {
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
-  e.respondWith(u.pathname.includes('/vendor/') ? fromVendor(e.request) : fresh(e.request));
+  e.respondWith(u.pathname.includes('/vendor/') ? fromVendor(e.request) : fromApp(e.request));
 });
 async function fromVendor(req) {
   const c = await caches.open(VENDOR), hit = await c.match(req);
@@ -45,11 +46,8 @@ async function fromVendor(req) {
   if (r.ok) c.put(req, r.clone());
   return r;
 }
-// Zuerst das Netz (damit Updates ankommen), nach 3 Sekunden oder offline der Cache
-async function fresh(req) {
-  const c = await caches.open(CACHE), net = fetch(req, { cache: 'no-cache' }).then(r => { if (r.ok) c.put(req, r.clone()); return r; });
-  net.catch(() => {});
-  const old = await c.match(req, { ignoreSearch: true });
-  if (!old) return net;
-  return Promise.race([net.catch(() => old), new Promise(ok => setTimeout(ok, 3000, old))]);
+// App-Dateien sofort aus dem Cache (schneller Start); eine neue CACHE-Nummer bringt Updates
+async function fromApp(req) {
+  const c = await caches.open(CACHE);
+  return await c.match(req.mode === 'navigate' ? './' : req, { ignoreSearch: true }) || fetch(req);
 }

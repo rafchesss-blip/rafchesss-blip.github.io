@@ -23,6 +23,11 @@ export function drawStroke(c, W, s, night) {
   }
   c.globalAlpha = 1;
 }
+// Nur der neue Teil eines Stiftstrichs, ab Punkt i (für flüssiges Zeichnen)
+export function drawTail(c, W, s, i, night) {
+  const from = Math.max(0, i - 6);
+  drawStroke(c, W, { ...s, pts: s.pts.slice(from) }, night);
+}
 export function drawInk(canvas, strokes, night) {
   const c = canvas.getContext('2d');
   c.clearRect(0, 0, canvas.width, canvas.height);

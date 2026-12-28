@@ -10,7 +10,7 @@ function bookHtml(b) {
   const h = 214, w = Math.round(Math.max(112, Math.min(176, h * b.coverAspect)));
   const thick = Math.round(Math.max(12, Math.min(58, 8 + b.pages / 9))), pc = percent(b);
   return `<span class="book" style="--w:${w}px;--h:${h}px;--t:${thick}px;--c:${b.color};--ct:${b.light ? '#1c2326' : '#fff'}">
-    <i class="back"></i><i class="leaves"></i><i class="topedge"></i>
+    <i class="topedge"></i>
     <i class="spine">${thick >= 20 ? `<b>${esc(b.title)}</b>` : ''}</i>
     <i class="front" style="background-image:url(${b.cover})"><em style="--p:${pc}">${pc} %</em></i></span>`;
 }
@@ -54,7 +54,10 @@ async function openBook(b, stand) {
     const double = app.set.double && innerWidth > H, bh0 = Math.min(H - 28, ((double ? innerWidth / 2 : innerWidth) - (double ? 14 : 28)) / b.aspect);
     const bw = bh0 * b.aspect, cx = double ? innerWidth / 2 + bw / 2 : innerWidth / 2, cy = st + H / 2;
     z.innerHTML = ''; z.hidden = false; z.className = '';
-    const c = src.cloneNode(true); z.append(c);
+    const c = src.cloneNode(true), dim = document.createElement('div');
+    dim.className = 'dim'; z.append(dim, c);
+    // Rückseite und Seitenblock sieht man nur beim Aufklappen
+    c.insertAdjacentHTML('afterbegin', '<i class="back"></i><i class="leaves"></i>');
     // Klon gleich in Endgröße bauen und verkleinert starten, sonst wird das Cover beim Vergrößern unscharf
     const kx = bw / w, ky = bh0 / h, em = c.querySelector('em'), tb = c.querySelector('.spine b');
     Object.assign(em.style, { height: src.querySelector('em').offsetHeight + 'px', right: 12 * kx + 'px', top: -5 * ky + 'px', transform: `scale(${kx},${ky})`, transformOrigin: '100% 0' });
@@ -63,7 +66,7 @@ async function openBook(b, stand) {
     c.style.setProperty('--w', bw + 'px'); c.style.setProperty('--h', bh0 + 'px');
     c.style.setProperty('--t', parseFloat(src.style.getPropertyValue('--t')) * kx + 'px');
     src.style.visibility = 'hidden';
-    z.animate({ backgroundColor: ['rgba(18,48,56,0)', 'rgba(18,48,56,1)'] }, { duration: 420, fill: 'forwards' });
+    dim.animate({ opacity: [0, 1] }, { duration: 420, fill: 'forwards' });
     const mv = c.animate({ transform: [`translate(${x + w / 2 - cx}px,${y + h / 2 - cy}px) scale3d(${1 / kx},${1 / ky},${1 / kx}) rotateX(-5deg) rotateY(30deg)`, 'translate(0px,0px) scale3d(1,1,1) rotateX(0deg) rotateY(0deg)'] },
       { duration: 520, easing: 'cubic-bezier(.3,.7,.2,1)', fill: 'forwards' });
     anim = mv.finished.then(() => b.page > 1 && c.querySelector('.front').animate(
@@ -166,7 +169,7 @@ async function countRest() {
       const data = await db.get('files', b.id);
       if (stop()) break;
       const pdf = await openPdf(data, { pw: b.pw });
-      await countBook(b, pdf, stop, () => saveBook(b));
+      await countBook(b, pdf, stop, () => saveBook(b), () => $('#dlg').open);
       pdf.shut();
       if (!stop()) renderHome();
     } catch (e) { console.error(e); }
