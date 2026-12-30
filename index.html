@@ -38,6 +38,7 @@
     position: absolute; right: 0; top: calc(100% + 8px); min-width: 260px; padding: 6px;
     background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 12px 40px #0008;
     display: none;
+    max-height: calc(100vh - 80px); overflow-y: auto;
   }
   .dropdown.open .drop-menu { display: block; }
   .drop-menu a { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 8px; text-decoration: none; }
@@ -241,7 +242,8 @@ const ICH = {
 
 // So ist jedes Projekt aufgebaut:
 //   name, emoji, kurz (ca. 5 Wörter), beschreibung (lang),
-//   timeline: [Datum, Emoji, 2–3 Wörter], link (zum Austesten), code (GitHub)
+//   timeline: [Datum, Emoji, 2–3 Wörter], link (zum Austesten),
+//   anleitung (Erklärseite), code (GitHub)
 const PROJEKTE = [
   {
     id: 'tipplerner',
@@ -319,7 +321,166 @@ const PROJEKTE = [
       ['29.12.2026', '🌐', 'Version 3.2 auf GitHub'],
     ],
     link: 'https://github.com/rafchesss-blip/tageslicht/releases/latest',
+    anleitung: 'tageslicht/',
     code: 'https://github.com/rafchesss-blip/tageslicht',
+  },
+  {
+    id: 'strichfit',
+    name: 'StrichFit',
+    emoji: '💪',
+    kurz: 'Training mit strengem Strichmännchen',
+    beschreibung: [
+      'Ein Strichmännchen macht die Übungen vor, ein strenger Trainer zählt mit. Über die Frontkamera sieht er bei vielen Übungen, ob du tief genug gehst.',
+      'Es gibt 54 Übungen, mit oder ohne Geräte. Aus Alter, Ziel und Zeitraum entsteht ein Plan, der nach deinem Feedback schwerer oder leichter wird. Dehnen geht locker oder in sechs Schritten bis zum Spagat.',
+      'Die Kamerabilder werden nur auf dem Gerät ausgewertet und nicht gespeichert. StrichFit gibt es auf Deutsch, Englisch und Russisch, für Android und im Browser. Es ersetzt keinen Arzt.',
+    ],
+    link: 'https://rafchesss-blip.github.io/StrichFit/',
+    code: 'https://github.com/rafchesss-blip/StrichFit',
+  },
+  {
+    id: 'zoomwelt',
+    name: 'Zoomwelt',
+    emoji: '🌀',
+    kurz: 'Zeichnen auf unendlich zoombarer Leinwand',
+    beschreibung: [
+      'Eine Leinwand, in die du immer weiter hinein- oder hinauszoomen kannst. Auf jeder Stufe ist wieder Platz zum Zeichnen.',
+      'Es gibt viele Stifte, Formen, Text, Bilder, Ebenen und ein Füllwerkzeug. Schöne Stellen merkst du dir als Ansicht und spielst sie als Reise ab.',
+      'Alles wird im Browser auf dem Gerät gespeichert. Eine Sicherung kannst du als Datei herunterladen. Auf Deutsch und Englisch.',
+    ],
+    link: 'zoomwelt/',
+  },
+  {
+    id: 'leseregal',
+    name: 'Leseregal',
+    emoji: '📚',
+    kurz: 'PDF-Bücher lesen mit Lesezielen',
+    beschreibung: [
+      'Deine PDFs stehen als Bücher im Regal und lassen sich umblättern wie Papier. Du kannst suchen, Lesezeichen setzen und auf die Seiten malen.',
+      'Du legst ein Tagesziel fest oder ein Datum, bis zu dem ein Buch fertig sein soll. Die Statistik zeigt Seiten, Lesezeit und Lesetempo.',
+      'Die Bücher bleiben auf dem Gerät. Nach dem ersten Öffnen geht es auch ohne Internet. Auf Deutsch und Englisch.',
+    ],
+    link: 'leseregal/',
+  },
+  {
+    id: 'jahresfilm',
+    name: 'Jahresfilm',
+    emoji: '🎬',
+    kurz: 'Jeden Tag 3 Sekunden Film',
+    beschreibung: [
+      'Du nimmst jeden Tag 3 Sekunden auf. Daraus wird ein Film mit Tageszähler und Datum.',
+      'Verpasste Tage lassen sich nicht nachholen und erscheinen im Film kurz als Tafel. Der Film bleibt immer unter 1 GB.',
+      'Die Clips bleiben auf dem Gerät, der Film entsteht direkt im Browser. Mach ab und zu eine Sicherung, denn mit den Browserdaten wären auch die Clips weg. Auf Deutsch und Englisch.',
+    ],
+    link: 'jahresfilm/',
+  },
+  {
+    id: 'jahresfilm-app',
+    name: 'Jahresfilm für Android',
+    emoji: '🎞️',
+    kurz: 'Jeden Tag ein Foto',
+    beschreibung: [
+      'Eine Android-App, die jeden Tag an ein Foto erinnert und daraus am Ende einen Film mit eigener Musik macht. Ein Kalender zeigt, welche Tage noch fehlen.',
+      'Länge, Format, Übergänge und Beschriftung lassen sich einstellen. Das Handy rechnet den Film selbst.',
+      'Alle Fotos bleiben auf dem Handy. Die App gibt es auf Deutsch und Englisch, aber noch nicht zum Herunterladen.',
+    ],
+    anleitung: 'jahresfilm-app/',
+  },
+  {
+    id: 'schach-labyrinth',
+    name: 'Schach-Labyrinth',
+    emoji: '♞',
+    kurz: 'Schachrätsel erzeugen und lösen',
+    beschreibung: [
+      'Eine weiße Figur muss über sichere Felder ziehen, bis sie dem schwarzen König Schach gibt. Das Programm erzeugt dazu immer neue Aufgaben.',
+      'Du wählst Figur, Zahl der Züge und Zahl der schwarzen Figuren. Die Aufgaben gibt es als PDF mit Lösungsseite, oder du löst sie gleich auf der Seite, mit Tipps in vier Stufen.',
+      'Auf Deutsch und Englisch.',
+    ],
+    link: 'schach-labyrinth/',
+  },
+  {
+    id: 'vokabeltrainer',
+    name: 'Vokabeltrainer',
+    emoji: '🗂️',
+    kurz: 'Vokabeln lernen in jeder Sprache',
+    beschreibung: [
+      'Eine Android-App für eigene Vokabellisten. Du tippst die Vokabeln ein oder fotografierst sie und lässt sie von einer KI-App ablesen.',
+      'Jede Vokabel kommt dann wieder, wenn du sie sonst bald vergessen würdest. Trägst du ein Testdatum ein, verteilt die App alles auf die Tage davor.',
+      'Die Oberfläche gibt es in zehn Sprachen. Die Android-App kann man noch nicht herunterladen, eine ältere Latein-Version läuft im Browser.',
+    ],
+    anleitung: 'vokabeltrainer/',
+    code: 'https://github.com/rafchesss-blip/Vokabellerner/tree/play',
+  },
+  {
+    id: 'schultag',
+    name: 'Schultag',
+    emoji: '🎒',
+    kurz: 'Stundenplan und Hausaufgaben im Griff',
+    beschreibung: [
+      'Schultag zeigt Stundenplan, Vertretungen und Hausaufgaben. Du schätzt ein, wie schwer eine Aufgabe ist, und die App verteilt alles auf die Tage davor.',
+      'Mit einem Zugang zum Schulportal Hessen kommen die Daten automatisch, sonst trägst du sie selbst ein. Dazu gibt es Lernpläne, einen Notenrechner und einen Fokus-Modus, auf Deutsch und Englisch.',
+      'Das ist ein privates Schülerprojekt und keine offizielle App des Schulportals Hessen. Einen öffentlichen Download gibt es noch nicht.',
+    ],
+    anleitung: 'schultag/',
+  },
+  {
+    id: 'video-zauberer',
+    name: 'Video-Zauberer',
+    emoji: '🪄',
+    kurz: 'Filme aus Fotos und Videos',
+    beschreibung: [
+      'Aus Fotos und Videos wird ein Film mit Titel, Musik, Übergängen und Schluss. Oder ein Fotoalbum, das von selbst blättert.',
+      'Videos kannst du auch schneiden, beschriften und mit Effekten versehen. Es gibt über hundert Übergänge, zum Beispiel einen Flug durch ein Auge zum nächsten Foto.',
+      'Alles läuft auf dem eigenen Computer, auch die Gesichtserkennung. Bedienung auf Deutsch, Englisch und Russisch.',
+    ],
+    anleitung: 'video-zauberer/',
+  },
+  {
+    id: 'video-schere',
+    name: 'Video-Schere',
+    emoji: '✂️',
+    kurz: 'Videos ganz einfach kürzen',
+    beschreibung: [
+      'Zwei rote Griffe ziehen, Stück behalten oder herausschneiden, speichern.',
+      'Das Video lässt sich auch drehen, spiegeln, schneller, langsamer oder rückwärts abspielen, stumm schalten und kleiner speichern.',
+      'Das alte Video bleibt unverändert, nichts wird hochgeladen. Bedienung auf Deutsch, Englisch und Russisch.',
+    ],
+    anleitung: 'video-schere/',
+  },
+  {
+    id: 'mp3-konverter',
+    name: 'MP3-Konverter',
+    emoji: '🎵',
+    kurz: 'Musik in MP3 umwandeln',
+    beschreibung: [
+      'Lieder, ganze Ordner oder Videos auswählen, und ein Zauberer verwandelt sie in MP3.',
+      'Titel und Interpret bleiben erhalten, Originale werden nicht verändert. Es geht auch ohne Fenster im Terminal.',
+      'Alles läuft auf dem eigenen Computer. Bedienung auf Deutsch, Englisch und Russisch.',
+    ],
+    anleitung: 'mp3-konverter/',
+  },
+  {
+    id: 'launcher-linux',
+    name: 'Launcher für Linux Mint',
+    emoji: '🖥️',
+    kurz: 'Große Knöpfe statt Schreibtisch',
+    beschreibung: [
+      'Ein Startbildschirm für Menschen, denen ein normaler Computer zu kompliziert ist. Sieben große Knöpfe führen zu Mail, WhatsApp, Gemini, Internet, YouTube, Fotos und den Optionen.',
+      'Oben bleibt immer ein Knopf, der zurück zum Startbild führt. Uhr und Wetter sind groß zu sehen, und wenn die Maus abgezogen wird, sagt der Launcher Bescheid.',
+      'Es gibt ihn auf Deutsch, Englisch und Russisch. Er ist in Python geschrieben und für Linux Mint mit X11 gedacht.',
+    ],
+    anleitung: 'launcher-linux/',
+  },
+  {
+    id: 'mikrofon-tuner',
+    name: 'Mikrofon-Tuner',
+    emoji: '🎙️',
+    kurz: 'Mikrofon einmessen, besser klingen',
+    beschreibung: [
+      'Das Programm hört kurz zu, wie es im Raum rauscht und wie du sprichst. Daraus stellt es Lautstärke, Rauschsperre und Klang passend ein.',
+      'Das Ergebnis erscheint als eigenes Mikrofon, das jedes Programm benutzen kann. Für Flüstern und leise Geräusche gibt es einen ASMR-Modus.',
+      'Alles läuft auf dem eigenen Linux-Computer, Aufnahmen werden nicht gespeichert. Die Oberfläche gibt es auf Deutsch und Englisch.',
+    ],
+    anleitung: 'mikrofon-tuner/',
   },
   // Neues Projekt? Einfach den Block oben kopieren und hier einfügen.
 ];
@@ -407,6 +568,7 @@ const PAGES = {
       </ol>` : ''}
       <div class="pbtns">
         ${p.link ? `<a class="btn" href="${esc(p.link)}" target="_blank" rel="noopener">▶ Austesten</a>` : ''}
+        ${p.anleitung ? `<a class="btn ghost" href="${esc(p.anleitung)}">📖 So funktioniert’s (DE/EN)</a>` : ''}
         ${p.code ? `<a class="btn ghost" href="${esc(p.code)}" target="_blank" rel="noopener">💻 Code ansehen</a>` : ''}
       </div>
       ${p.code ? `<p class="star-hint">Gefällt dir das Projekt? Dann lass mir doch auf

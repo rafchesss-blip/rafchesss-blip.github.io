@@ -1,5 +1,6 @@
 // Macht aus den Tagesclips einen Film: Bild für Bild dekodieren, Tageszähler einzeichnen, neu kodieren.
 import { mittel } from './tage.js';
+import { T } from './sprache.js';
 export const SEK = 3, LUECKE = .5, GRENZE = 1e9;   // 3 s pro Clip, 0,5 s pro verpasstem Tag, höchstens 1 GB
 export const laenge = tage => tage.reduce((s, t) => s + (t.fehlt ? LUECKE : SEK), 0);
 const FPS = 30, TON = 128e3, RATE = 48000;
@@ -29,11 +30,11 @@ export function beschrifte(c, b, h, o, tag, nr, von) {
   c.fillStyle = '#fff'; c.textBaseline = 'alphabetic';
   const y = oben ? 17 * e : h - (o.datum ? 15 : 8) * e;
   c.font = `800 ${12 * e}px ${schrift}`;
-  const text = `Tag ${nr}`;
+  const text = `${T('Tag', 'Day')} ${nr}`;
   c.fillText(text, x, y);
   const w = c.measureText(text).width;
   c.font = `500 ${7 * e}px ${schrift}`;
-  c.fillText(`von ${von}`, x + w + 2.6 * e, y);
+  c.fillText(`${T('von', 'of')} ${von}`, x + w + 2.6 * e, y);
   if (o.datum) { c.font = `500 ${5 * e}px ${schrift}`; c.fillText(mittel(tag), x, y + 7.6 * e); }
   if (o.linie) {
     const d = 1.2 * e, ly = oben ? 0 : h - d;
@@ -49,7 +50,7 @@ function zeichneLuecke(c, b, h) {
   c.save();
   c.fillStyle = '#ff6a3d'; c.textAlign = 'center'; c.textBaseline = 'middle';
   c.font = `800 ${Math.min(b, h) * .1}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
-  c.fillText('Verpasster Tag', b / 2, h / 2);
+  c.fillText(T('Verpasster Tag', 'Missed day'), b / 2, h / 2);
   c.restore();
 }
 
@@ -71,7 +72,7 @@ function schreiber(name) {
   const w = new Worker(new URL('schreiber.js', import.meta.url));
   const frag = (m, weg = []) => new Promise((ok, nein) => {
     w.onmessage = e => e.data.fehler ? nein(new DOMException(e.data.text, e.data.fehler)) : ok();
-    w.onerror = () => nein(new Error('Der Film konnte nicht gespeichert werden.'));
+    w.onerror = () => nein(new Error(T('Der Film konnte nicht gespeichert werden.', 'The film could not be saved.')));
     w.postMessage(m, weg);
   });
   return {
@@ -121,13 +122,13 @@ export async function macheFilm(clips, von, o, leinwand, melde, signal, grenze =
     faktor *= Math.min(.85, r.passt);          // wäre zu groß geworden: mit weniger Bitrate noch einmal
     melde({ i: 0, n: clips.length, neustart: true });
   }
-  throw new Error('Der Film passt nicht unter 1 GB. Wähle im Projekt einen kürzeren Zeitraum.');
+  throw new Error(T('Der Film passt nicht unter 1 GB. Wähle im Projekt einen kürzeren Zeitraum.', 'The film does not fit under 1 GB. Choose a shorter period in the project.'));
 }
 
 async function durchlauf(M, clips, von, o, p, ton, leinwand, melde, signal, grenze) {
   const [b, h] = masse(o.format, p.hoehe), quality = new M.Quality({ bitrate: p.bitrate });
   const codec = await M.getFirstEncodableVideoCodec(['avc', 'hevc', 'vp9', 'av1', 'vp8'], { width: b, height: h, quality, frameRate: FPS });
-  if (!codec) throw new Error('Dieser Browser kann keine Videos erzeugen. Nimm Chrome, Edge oder ein aktuelles Safari.');
+  if (!codec) throw new Error(T('Dieser Browser kann keine Videos erzeugen. Nimm Chrome, Edge oder ein aktuelles Safari.', 'This browser cannot create videos. Use Chrome, Edge or a recent Safari.'));
   leinwand.width = b; leinwand.height = h;
   const c = leinwand.getContext('2d', { alpha: false });
   let bytes = 0; const zaehle = x => { bytes += x.byteLength; };
@@ -185,7 +186,7 @@ async function durchlauf(M, clips, von, o, p, ton, leinwand, melde, signal, gren
       if (bytes > grenze * .98 || (fertigSek >= sekunden * .1 && fertigSek > 2 * SEK && hoch > grenze * .98)) return { passt: grenze * .9 / hoch };
       await new Promise(r => setTimeout(r));
     }
-    if (!nr) throw new Error('Keiner der Clips ließ sich lesen.');
+    if (!nr) throw new Error(T('Keiner der Clips ließ sich lesen.', 'None of the clips could be read.'));
     await aus.finalize();
     fertig = true;
   } finally {

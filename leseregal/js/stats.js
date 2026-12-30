@@ -1,4 +1,5 @@
 // Auswertung: nur aus "Wörter auf der Seite" und "Zeit bis zum Umblättern".
+import { T } from './sprache.js';
 export const dayKey = (d = new Date()) =>
   d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 export const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
@@ -53,9 +54,9 @@ export function timeLeft(b, turns) {
 }
 export function duration(ms) {
   const m = Math.round(ms / 60000);
-  if (m < 1) return ms > 0 ? 'unter 1 Min.' : '0 Min.';
-  if (m < 60) return m + ' Min.';
-  return Math.floor(m / 60) + ' Std.' + (m % 60 ? ' ' + (m % 60) + ' Min.' : '');
+  if (m < 1) return ms > 0 ? T('unter 1 Min.', 'under 1 min') : T('0 Min.', '0 min');
+  if (m < 60) return m + T(' Min.', ' min');
+  return Math.floor(m / 60) + T(' Std.', ' h') + (m % 60 ? ' ' + (m % 60) + T(' Min.', ' min') : '');
 }
 // Buchziel: Seiten pro Tag, gerechnet ab dem Stand von heute früh.
 // Geschafft sind nur wirklich gelesene Seiten, übersprungene zählen nicht.

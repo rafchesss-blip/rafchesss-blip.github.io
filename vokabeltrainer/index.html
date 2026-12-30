@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vokabeltrainer</title>
+<meta name="title-de" content="Vokabeltrainer: Vokabeln für jede Sprache"><meta name="title-en" content="Vocab Trainer: vocabulary for any language">
+<link rel="stylesheet" href="../seite/seite.css">
+</head>
+<body>
+<header><a href="../#projekt/vokabeltrainer"><span lang="de">← Projekte</span><span lang="en">← Projects</span></a>
+<button data-l="de" aria-pressed="true">DE</button><button data-l="en" aria-pressed="false">EN</button></header>
+<main>
+<h1><span lang="de">Vokabeltrainer</span><span lang="en">Vocab Trainer</span></h1>
+<p class="lead" lang="de">Eine Android-App zum Vokabellernen in jeder Sprache. Du tippst die Vokabeln ein oder fotografierst sie aus dem Buch.</p>
+<p class="lead" lang="en">An Android app for learning vocabulary in any language. Type the words in or photograph them from your textbook.</p>
+<img lang="de" src="titel-de.png" alt="Titelbild des Vokabeltrainers" width="1024" height="500">
+<img lang="en" src="titel-en.png" alt="Vocab Trainer title image" width="1024" height="500">
+
+<div lang="de">
+<h2>So benutzt du ihn</h2>
+<ol>
+<li><b>Liste anlegen:</b> Name, Sprache und Sprache der Übersetzung wählen. Auf Wunsch kommen Formen dazu (zum Beispiel Plural oder Geschlecht) und bis zu drei eigene Felder.</li>
+<li><b>Vokabeln eintragen:</b> selbst tippen oder scannen. Beim Scannen gibt der Vokabeltrainer dein Foto an eine KI-App weiter, zum Beispiel ChatGPT oder Gemini. Du kopierst die Antwort, gehst zurück und siehst eine Vorschau.</li>
+<li><b>Lernen:</b> Bei Karteikarten bewertest du dich selbst mit Nochmal, Schwer, Gut oder Leicht. Im Test-Modus tippst du die Antwort ein.</li>
+<li><b>Testdatum eintragen:</b> Die App verteilt neue Vokabeln auf die Tage bis zum Vortag und wiederholt dann noch einmal alles.</li>
+</ol>
+<p>Die Oberfläche gibt es in zehn Sprachen: Deutsch, Englisch, Spanisch, Französisch, Italienisch, Portugiesisch, Polnisch, Türkisch, Russisch und Chinesisch.</p>
+<h2>Wie es funktioniert</h2>
+<p>Die App ist mit Flutter gebaut. Für die Wiederholungen nutzt sie das Verfahren FSRS-6, das es auch in Anki gibt. Zu jeder Vokabel merkt sie sich, wie schwer sie ist und wie fest sie sitzt. Daraus berechnet sie den nächsten Termin so, dass du dich mit etwa 90 % Wahrscheinlichkeit noch erinnerst.</p>
+<p>Beim Scannen liest nicht die App selbst das Foto. Sie schickt eine genaue Anleitung mit, damit die KI-App eine Zeile pro Vokabel zurückgibt, und wertet diesen Text aus.</p>
+<h2>Datenschutz und Grenzen</h2>
+<ul>
+<li>Listen und Lernstand bleiben auf dem Handy. Es gibt kein Konto, keine Werbung und kein Tracking.</li>
+<li>Beim Scannen geht das Foto an die KI-App, die du auswählst. Dafür gelten deren Regeln.</li>
+<li>Beim KI-Import kann die App bis zu 200 vorhandene Vokabeln mitschicken, damit nichts doppelt vorgeschlagen wird.</li>
+<li>Eine KI kann sich verlesen. Schau die Vorschau deshalb kurz durch.</li>
+</ul>
+<h2>Ausprobieren</h2>
+<p class="hinweis">Die Android-App gibt es noch nicht zum Herunterladen. Im Browser läuft eine ältere Version für Latein, nur auf Deutsch.</p>
+<a class="btn" href="https://rafchesss-blip.github.io/Vokabellerner/">Latein-Version öffnen</a>
+<a class="btn ghost" href="https://github.com/rafchesss-blip/Vokabellerner/tree/play">Code ansehen</a>
+</div>
+
+<div lang="en">
+<h2>How to use it</h2>
+<ol>
+<li><b>Create a list:</b> choose a name, the language and the translation language. You can add word forms (such as plural or gender) and up to three fields of your own.</li>
+<li><b>Add words:</b> type them in or scan them. When you scan, Vocab Trainer hands your photo to an AI app such as ChatGPT or Gemini. Copy the answer, go back, and you get a preview.</li>
+<li><b>Learn:</b> with flashcards you rate yourself Again, Hard, Good or Easy. In test mode you type the answer.</li>
+<li><b>Set a test date:</b> the app spreads new words over the days up to the day before the test, then reviews everything once more.</li>
+</ol>
+<p>The interface comes in ten languages: German, English, Spanish, French, Italian, Portuguese, Polish, Turkish, Russian and Chinese.</p>
+<h2>How it works</h2>
+<p>The app is built with Flutter. Reviews are scheduled with FSRS-6, a method also available in Anki. For each word the app remembers how hard it is and how well it has stuck. From that it picks the next review so that you still have about a 90% chance of remembering the word.</p>
+<p>The app does not read the photo itself. It sends precise instructions along, so the AI app returns one line per word, and then reads that text.</p>
+<h2>Privacy and limits</h2>
+<ul>
+<li>Lists and progress stay on the phone. There is no account, no advertising and no tracking.</li>
+<li>When you scan, the photo goes to the AI app you choose. That app's own rules apply.</li>
+<li>For AI import, the app may send up to 200 of your existing words so that nothing is suggested twice.</li>
+<li>AI can misread things, so check the preview.</li>
+</ul>
+<h2>Try it</h2>
+<p class="hinweis">The Android app is not available for download yet. An older version for Latin runs in the browser, in German only.</p>
+<a class="btn" href="https://rafchesss-blip.github.io/Vokabellerner/">Open the Latin version</a>
+<a class="btn ghost" href="https://github.com/rafchesss-blip/Vokabellerner/tree/play">View the code</a>
+</div>
+</main>
+<script src="../seite/seite.js"></script>
+</body>
+</html>

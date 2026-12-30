@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tageslicht</title>
+<meta name="title-de" content="Tageslicht: Android-Launcher mit lebendiger Stadt"><meta name="title-en" content="Tageslicht: Android launcher with a living city">
+<link rel="stylesheet" href="../seite/seite.css">
+</head>
+<body>
+<header><a href="../#projekt/tageslicht"><span lang="de">← Projekte</span><span lang="en">← Projects</span></a>
+<button data-l="de" aria-pressed="true">DE</button><button data-l="en" aria-pressed="false">EN</button></header>
+<main>
+<h1>Tageslicht</h1>
+<p class="lead" lang="de">Ein Startbildschirm für Android mit einer gezeichneten Stadt als Hintergrund. Sonne, Mond, Wetter und Jahreszeit folgen dem, was draußen gerade los ist.</p>
+<p class="lead" lang="en">A home screen for Android with a drawn city as its background. Sun, moon, weather and season follow what is going on outside.</p>
+<p><a class="btn" href="https://github.com/rafchesss-blip/tageslicht/releases/latest"><span lang="de">Neueste Version laden (APK)</span><span lang="en">Download the latest version (APK)</span></a></p>
+<p class="hinweis" lang="de">Die aktuelle Version 3.10 gibt es nur auf Deutsch. Englisch kommt mit der nächsten Version.</p>
+<p class="hinweis" lang="en">The current version 3.10 is in German only. English is coming with the next version. German names of buttons are given in quotes below.</p>
+<div class="bilder">
+<figure><img src="home.png" alt="Startbildschirm bei Nacht / Home screen at night"><figcaption><span lang="de">Startbildschirm bei Nacht, mit Musik-Karte</span><span lang="en">Home screen at night with the music card</span></figcaption></figure>
+<figure><img src="insel.png" alt="Aufgeklappte Insel mit Plattenspieler / Open island with record player"><figcaption><span lang="de">Die aufgeklappte Insel mit Plattenspieler</span><span lang="en">The opened island with a record player</span></figcaption></figure>
+<figure><img src="zentrale.png" alt="Zentrale mit Schaltern / Control panel with switches"><figcaption><span lang="de">Die Zentrale mit Schaltern und Nachrichten</span><span lang="en">The control panel with switches and notifications (German)</span></figcaption></figure>
+<figure><img src="widgets.png" alt="Widget verschieben / Moving a widget"><figcaption><span lang="de">Widgets verschieben und in der Größe ziehen</span><span lang="en">Moving and resizing widgets (German)</span></figcaption></figure>
+</div>
+
+<h2><span lang="de">So benutzt du es</span><span lang="en">How to use it</span></h2>
+<ol lang="de">
+<li>Du brauchst ein Handy mit Android 10 oder neuer.</li>
+<li>Lade die APK-Datei über den Knopf oben und öffne sie auf dem Handy. Android fragt dabei, ob du Apps aus dieser Quelle erlauben willst.</li>
+<li>Wähle Tageslicht als Startbildschirm aus.</li>
+<li>Halte eine freie Stelle auf dem Startbildschirm gedrückt. Dort stellst du alles ein: Hintergrund, Aussehen der Apps, Sperrbildschirm, Lautstärkeleiste, Insel, Modi und mehr.</li>
+<li>Für das echte Wetter trägst du einen Ort ein. Ohne Ort funktioniert der Rest trotzdem.</li>
+</ol>
+<ol lang="en">
+<li>You need a phone with Android 10 or newer.</li>
+<li>Download the APK file with the button above and open it on the phone. Android will ask whether you want to allow apps from this source.</li>
+<li>Choose Tageslicht as your home screen.</li>
+<li>Press and hold a free spot on the home screen. That is where you set up everything: background, look of the apps, lock screen, volume bar, island, modes and more.</li>
+<li>For the real weather you enter a place. Everything else also works without one.</li>
+</ol>
+<p lang="de">Das steckt drin:</p>
+<p lang="en">What is in it:</p>
+<ul lang="de">
+<li><b>Lebendige Stadt:</b> Jahreszeiten, Züge, Flugzeuge und Feuerwerk in der Silvesternacht. Die Fenster können zur Musik tanzen oder mit dem Akku ausgehen.</li>
+<li><b>Insel</b> an der Frontkamera für Nachrichten, Anrufe, Musik und Timer.</li>
+<li><b>Zentrale</b> statt der üblichen Leiste, mit Schaltern zum Selbstaussuchen.</li>
+<li><b>Modi</b> für Schule, Zuhause und Schlafen mit eigenen Apps und Hintergründen. Sie können zu festen Zeiten von selbst wechseln.</li>
+<li><b>Aussehen:</b> viele Oberflächen für die Apps, eigene Lautstärkeleiste, eigener Sperrbildschirm, versteckte Apps und eine freie Widget-Seite.</li>
+</ul>
+<ul lang="en">
+<li><b>Living city:</b> seasons, trains, planes, and fireworks on New Year's night. The windows can dance to the music or go dark with the battery.</li>
+<li><b>Island</b> at the front camera for messages, calls, music and a timer.</li>
+<li><b>Control panel</b> (“Zentrale”) instead of the usual one, with switches you pick yourself.</li>
+<li><b>Modes</b> for school, home and sleep with their own apps and backgrounds. They can change by themselves at set times.</li>
+<li><b>Looks:</b> many surfaces for the apps, its own volume bar and lock screen, hidden apps and a free widget page.</li>
+</ul>
+
+<h2><span lang="de">Wie es funktioniert</span><span lang="en">How it works</span></h2>
+<p lang="de">Die App ist in Kotlin geschrieben. Die Stadt ist kein Video und kein Foto, sondern wird vom Handy laufend neu gezeichnet. Wo die Sonne steht, rechnet die App aus Datum, Uhrzeit und Ort aus. Das Wetter kommt als Zahl vom Wetterdienst, zum Beispiel für Regen oder Schnee, und die App malt den passenden Himmel dazu.</p>
+<p lang="en">The app is written in Kotlin. The city is neither a video nor a photo; the phone keeps drawing it anew. The app works out where the sun is from the date, the time and the place. The weather arrives from the weather service as a number, for example for rain or snow, and the app paints the matching sky.</p>
+<p lang="de">Normale Apps dürfen WLAN oder mobile Daten nicht direkt umschalten. Die Zentrale öffnet deshalb die passende Einstellungsseite von Android und legt dort den Schalter um. Das macht eine Bedienungshilfe, die du selbst einschalten musst. Ohne sie öffnet sich nur die Seite, und du tippst selbst.</p>
+<p lang="en">Normal apps are not allowed to switch Wi-Fi or mobile data directly. The control panel therefore opens the matching Android settings page and flips the switch there. This is done by an accessibility service that you have to turn on yourself. Without it, only the page opens and you tap the switch.</p>
+<p lang="de">Der Modus „Schule“ kann in den Ferien und an Feiertagen aus bleiben. Die Termine dafür gibt es nur für die deutschen Bundesländer.</p>
+<p lang="en">The school mode (“Schule”) can stay off during holidays. The dates for this exist only for the German federal states.</p>
+
+<h2><span lang="de">Datenschutz und Grenzen</span><span lang="en">Privacy and limits</span></h2>
+<ul lang="de">
+<li>Es gibt kein Konto, und deine Einstellungen bleiben auf dem Handy.</li>
+<li>Ins Internet geht die App nur für zwei Dinge. Trägst du einen Ort ein, wird er für das Wetter an <a href="https://open-meteo.com">Open-Meteo</a> geschickt. Soll der Modus „Schule“ von selbst wechseln und in den Ferien aus bleiben, holt sie die Termine von <a href="https://www.openholidaysapi.org">OpenHolidays</a> und überträgt dabei nur das Bundesland.</li>
+<li>Alle Berechtigungen sind freiwillig. Fehlt eine, fehlt nur die Funktion dazu.</li>
+<li>Die Bedienungshilfe liest den Bildschirm nur, während sie einen Schalter umlegt, und nur in den Einstellungen und der Systemoberfläche. Außerdem erfährt sie, welche App gerade vorn ist, damit die Insel beim Videoschauen wegbleibt. Nichts davon wird gespeichert oder verschickt.</li>
+<li>Den Flugmodus kann die App nicht selbst umschalten. Androids eigene Pop-ups erscheinen weiterhin.</li>
+</ul>
+<ul lang="en">
+<li>There is no account, and your settings stay on the phone.</li>
+<li>The app goes online for two things only. If you enter a place, it is sent to <a href="https://open-meteo.com">Open-Meteo</a> for the weather. If the school mode is set to change by itself and stay off during holidays, the app fetches the dates from <a href="https://www.openholidaysapi.org">OpenHolidays</a> and sends only the federal state.</li>
+<li>All permissions are optional. If one is missing, only the feature that needs it is missing.</li>
+<li>The accessibility service reads the screen only while it flips a switch, and only in the settings and the system interface. It also learns which app is in front, so that the island stays away while you watch videos. None of this is stored or sent.</li>
+<li>The app cannot switch airplane mode itself. Android's own pop-ups still appear.</li>
+</ul>
+<p><a href="https://github.com/rafchesss-blip/tageslicht"><span lang="de">Quelltext auf GitHub</span><span lang="en">Source code on GitHub</span></a></p>
+</main>
+<script src="../seite/seite.js"></script>
+</body>
+</html>

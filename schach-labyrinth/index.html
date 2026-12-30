@@ -1,0 +1,1150 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Schach-Labyrinth</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+/* Layout: left control rail (settings) + workspace with tabs "Vorschau" (paper sheets on a table) and "Lösen" (interactive board) */
+:root{
+  --bg:#eef0ec; --surface:#ffffff; --surface-2:#f6f7f4; --ink:#1d221f; --muted:#5f6a63; --line:#d9ded7;
+  --accent:#3a7a4a; --accent-ink:#ffffff; --accent-soft:#e2efe4; --danger:#c2412d; --danger-soft:#f8e1dc;
+  --gold:#d9a521; --table:#dfe3dc; --sq-l:#f0d9b5; --sq-d:#b58863;
+  --font-display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body:"Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --font-mono:"JetBrains Mono", ui-monospace, Consolas, monospace;
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#141816; --surface:#1d2320; --surface-2:#232a26; --ink:#e7ece8; --muted:#97a39b; --line:#313a35;
+  --accent:#6db27d; --accent-ink:#0f1a12; --accent-soft:#22362a; --danger:#ec7a66; --danger-soft:#3b2420;
+  --gold:#e8bb47; --table:#101311; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#141816; --surface:#1d2320; --surface-2:#232a26; --ink:#e7ece8; --muted:#97a39b; --line:#313a35;
+  --accent:#6db27d; --accent-ink:#0f1a12; --accent-soft:#22362a; --danger:#ec7a66; --danger-soft:#3b2420;
+  --gold:#e8bb47; --table:#101311; color-scheme:dark }
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.45}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2.5px solid var(--accent);outline-offset:2px}
+
+.app{display:grid;grid-template-columns:minmax(300px,370px) minmax(0,1fr);min-height:100%}
+.rail{background:var(--surface);border-right:1px solid var(--line);padding:22px 20px 28px;display:flex;flex-direction:column;gap:22px}
+.brand{display:flex;align-items:center;gap:12px}
+.brand img{width:42px;height:42px}
+.brand h1{font-family:var(--font-display);font-weight:800;font-size:1.55rem;letter-spacing:-.02em;margin:0;line-height:1;text-wrap:balance}
+.brand p{margin:3px 0 0;color:var(--muted);font-size:.85rem}
+.sec h2{font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 10px;font-weight:700}
+
+.groups{display:flex;flex-direction:column;gap:10px}
+.group{border:1px solid var(--line);border-radius:var(--r);padding:10px;background:var(--surface-2);display:grid;gap:10px}
+.pieces-pick{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.pieces-pick button{border:1.5px solid var(--line);background:var(--surface);border-radius:8px;padding:4px 0 2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;font-size:.72rem;color:var(--muted)}
+.pieces-pick button img{width:30px;height:30px}
+.pieces-pick button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--ink);font-weight:700}
+.nums{display:grid;grid-template-columns:repeat(3,1fr) auto;gap:8px;align-items:end}
+.num label{display:block;font-size:.72rem;color:var(--muted);margin-bottom:3px}
+.stepper{display:flex;align-items:center;border:1px solid var(--line);border-radius:8px;background:var(--surface);overflow:hidden}
+.stepper button{border:0;background:none;width:26px;height:32px;cursor:pointer;color:var(--muted);font-size:1.05rem}
+.stepper button:hover{background:var(--accent-soft);color:var(--ink)}
+.stepper input{width:100%;min-width:0;border:0;background:none;text-align:center;font-family:var(--font-mono);font-weight:700;height:32px;-moz-appearance:textfield}
+.stepper input::-webkit-inner-spin-button{display:none}
+.del{border:0;background:none;color:var(--muted);cursor:pointer;height:32px;width:30px;border-radius:8px;font-size:1.1rem}
+.del:hover{background:var(--danger-soft);color:var(--danger)}
+.minhint{font-size:.74rem;color:var(--muted);margin:-4px 0 0}
+.add{border:1.5px dashed var(--line);background:none;border-radius:var(--r);padding:9px;cursor:pointer;color:var(--muted);font-weight:700}
+.add:hover{border-color:var(--accent);color:var(--accent)}
+
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--surface-2);border:1px solid var(--line);border-radius:9px;padding:3px;gap:3px}
+.seg button{border:0;background:none;border-radius:7px;padding:7px 4px;cursor:pointer;color:var(--muted);font-weight:700;font-size:.85rem}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0 / .12)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0}
+.row span{font-size:.92rem}
+.switch{position:relative;width:42px;height:24px;flex:none}
+.switch input{opacity:0;position:absolute;inset:0;margin:0;cursor:pointer}
+.switch i{position:absolute;inset:0;border-radius:99px;background:var(--line);transition:.15s;pointer-events:none}
+.switch i::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--surface);transition:.15s;box-shadow:0 1px 2px rgb(0 0 0 / .25)}
+.switch input:checked+i{background:var(--accent)}
+.switch input:checked+i::after{left:21px}
+.switch input:focus-visible+i{outline:2.5px solid var(--accent);outline-offset:2px}
+.text-in{width:100%;border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:8px 10px}
+.range{width:100%;accent-color:var(--accent)}
+.sub{font-size:.8rem;color:var(--muted)}
+
+.actions{display:grid;gap:8px;margin-top:auto;position:sticky;bottom:0;background:var(--surface);padding-top:10px}
+.btn{border:0;border-radius:var(--r);padding:12px 14px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn.primary{background:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.07)}
+.btn.ghost{background:var(--surface-2);border:1px solid var(--line)}
+.btn.ghost:hover{border-color:var(--accent)}
+.btn:disabled{opacity:.55;cursor:default}
+.progress{height:4px;border-radius:9px;background:var(--line);overflow:hidden}
+.progress b{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+.status{font-size:.82rem;color:var(--muted);min-height:1.2em}
+.status.err{color:var(--danger)}
+
+.work{min-width:0;display:flex;flex-direction:column}
+.tabs{display:flex;gap:4px;padding:14px 24px 0;border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
+.tabs button{border:0;background:none;padding:10px 14px 12px;cursor:pointer;font-weight:700;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-1px;font-size:.95rem}
+.tabs button[aria-selected="true"]{color:var(--ink);border-color:var(--accent)}
+.tabs .count{font-family:var(--font-mono);font-size:.75rem;background:var(--surface-2);border:1px solid var(--line);border-radius:99px;padding:1px 7px;margin-left:6px}
+.panel{padding:24px;min-width:0}
+
+.sheets{display:flex;flex-wrap:wrap;gap:24px;justify-content:center;background:var(--table);border-radius:14px;padding:28px 16px}
+.sheet{width:min(100%,520px);aspect-ratio:595.28/841.89;background:#fff;box-shadow:0 1px 2px rgb(0 0 0 / .12),0 10px 30px -12px rgb(0 0 0 / .35);border-radius:2px;position:relative;max-width:100%}
+.sheet svg{display:block;width:100%;height:100%}
+.sheet .hit{cursor:pointer}
+.sheet .hit:hover rect.hl{opacity:1}
+.sheet-label{position:absolute;bottom:-22px;left:0;right:0;text-align:center;font-size:.75rem;color:var(--muted)}
+.tip-line{font-size:.85rem;color:var(--muted);text-align:center;margin:0 0 14px}
+
+.play{--bsz:min(720px,calc(100dvh - 178px));display:grid;grid-template-columns:minmax(0,var(--bsz)) minmax(240px,1fr);gap:24px;align-items:start}
+.picker{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:0;grid-column:1/-1}
+.picker button{flex:none;border:1.5px solid var(--line);background:var(--surface);border-radius:9px;padding:6px 10px;cursor:pointer;display:flex;align-items:center;gap:6px;font-weight:700;font-size:.85rem}
+.picker button img{width:22px;height:22px}
+.picker button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.picker button.done::after{content:"✓";color:var(--accent);margin-left:2px}
+.boardwrap{position:relative;width:100%;max-width:max(260px,var(--bsz))}
+.board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border-radius:4px;overflow:hidden;box-shadow:0 2px 0 rgb(0 0 0 / .08),0 14px 34px -14px rgb(0 0 0 / .45);user-select:none;touch-action:none}
+.sq{position:relative;border:0;padding:0;margin:0;cursor:default;display:block}
+.sq.l{background:var(--sq-l)} .sq.d{background:var(--sq-d)}
+.sq img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.sq .co{position:absolute;font-size:clamp(8px,1.6vw,11px);font-weight:700;font-family:var(--font-mono);pointer-events:none}
+.sq .co.f{right:3px;bottom:1px} .sq .co.r{left:3px;top:1px}
+.sq.l .co{color:var(--sq-d)} .sq.d .co{color:var(--sq-l)}
+.sq.move{cursor:pointer}
+.sq.me{cursor:grab}
+.drag{position:absolute;pointer-events:none;z-index:6;cursor:grabbing;transform:scale(1.12);filter:drop-shadow(0 6px 8px rgb(0 0 0 / .4))}
+.sq.over::before{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 4px rgb(255 255 255 / .75)}
+.sq.sel::before{content:"";position:absolute;inset:0;background:rgb(20 85 30 / .45)}
+.eater{position:absolute;pointer-events:none;z-index:5;transition:transform .45s cubic-bezier(.5,0,.3,1);filter:drop-shadow(0 4px 6px rgb(0 0 0 / .45))}
+.win.lost{border-color:var(--danger)}
+@media (prefers-reduced-motion:reduce){.eater{transition:none}}
+.sq.move::after{content:"";position:absolute;inset:36%;border-radius:50%;background:rgb(20 85 30 / .5)}
+.sq.move.cap::after{inset:4%;background:none;border:5px solid rgb(20 85 30 / .5)}
+.sq.danger::before{content:"";position:absolute;inset:0;background:rgb(200 40 30 / .38)}
+.sq.goal::before{content:"";position:absolute;inset:0;background:rgb(40 160 60 / .4)}
+.sq.last::before{content:"";position:absolute;inset:0;background:rgb(155 199 0 / .41)}
+.sq.hint::before{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 5px var(--gold);background:rgb(232 187 71 / .3)}
+.sq.attacker::before{content:"";position:absolute;inset:0;background:radial-gradient(circle,rgb(200 40 30 / .0) 45%,rgb(200 40 30 / .75) 100%)}
+.sq.check::before{content:"";position:absolute;inset:0;background:radial-gradient(circle,rgb(255 0 0 / 1) 0%,rgb(231 0 0 / 1) 25%,rgb(169 0 0 / 0) 89%)}
+.sq.bad{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+@media (prefers-reduced-motion:reduce){.sq.bad{animation:none}}
+.win{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:0 12px 30px -10px rgb(0 0 0 / .5);display:flex;gap:12px;align-items:center}
+.win strong{font-family:var(--font-display);font-size:1.2rem}
+.side{display:flex;flex-direction:column;gap:16px;min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h3{margin:0 0 4px;font-family:var(--font-display);font-size:1.3rem;letter-spacing:-.01em}
+.goalline{display:flex;gap:16px;margin-top:10px}
+.stat b{display:block;font-family:var(--font-mono);font-size:1.5rem;line-height:1.1}
+.stat span{font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.msg{border-radius:10px;padding:10px 12px;font-size:.92rem;background:var(--surface-2);border:1px solid var(--line)}
+.msg.bad{background:var(--danger-soft);border-color:transparent;color:var(--ink)}
+.msg.good{background:var(--accent-soft);border-color:transparent}
+.moves{display:flex;flex-wrap:wrap;gap:6px;min-height:30px}
+.moves span{font-family:var(--font-mono);font-weight:700;font-size:.85rem;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:3px 7px}
+.moves span em{font-style:normal;color:var(--muted);font-weight:500;margin-right:4px}
+.ctrl{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ctrl .btn{padding:10px}
+.tipbtn{grid-column:1/-1}
+.tiplvl{display:flex;gap:4px;justify-content:center}
+.tiplvl i{width:7px;height:7px;border-radius:50%;background:var(--line)}
+.tiplvl i.on{background:var(--gold)}
+.rules{font-size:.85rem;color:var(--muted);margin:0;padding-left:18px}
+.rules li{margin:3px 0}
+.credit{font-size:.72rem;color:var(--muted)}
+.credit a{color:inherit}
+
+@media (max-width:900px){
+  .app{grid-template-columns:1fr}
+  .rail{border-right:0;border-bottom:1px solid var(--line)}
+  .actions{position:static}
+  .play{grid-template-columns:1fr;--bsz:min(100%,calc(100dvh - 150px))}
+  .boardwrap{margin:0 auto}
+  .tabs{padding:10px 16px 0}
+  .panel{padding:16px}
+}
+</style></head><body>
+
+<div class="app">
+  <aside class="rail" aria-label="Einstellungen">
+    <div class="brand">
+      <img id="brandImg" alt="">
+      <div><h1>Schach-Labyrinth</h1><p>Aufgaben-Generator mit Lösen-Modus</p></div>
+    </div>
+
+    <section class="sec">
+      <h2>Aufgaben</h2>
+      <div class="groups" id="groups"></div>
+      <button class="add" id="addGroup" type="button" style="margin-top:10px;width:100%">+ Gruppe hinzufügen</button>
+    </section>
+
+    <section class="sec">
+      <h2>Schlagen</h2>
+      <div class="seg" id="capSeg" role="group" aria-label="Schlagen">
+        <button type="button" data-v="off">Aus</button>
+        <button type="button" data-v="some">Manchmal</button>
+        <button type="button" data-v="always">Immer</button>
+      </div>
+      <div id="capShareRow" style="margin-top:10px">
+        <label class="sub" for="capShare">Anteil der Aufgaben mit Schlagzug: <b id="capShareVal"></b></label>
+        <input class="range" type="range" id="capShare" min="10" max="90" step="10">
+      </div>
+      <p class="sub" id="capExplain" style="margin:8px 0 0"></p>
+    </section>
+
+    <section class="sec">
+      <h2>Blatt</h2>
+      <label class="sub" for="title">Überschrift</label>
+      <input class="text-in" id="title" maxlength="40">
+      <div style="margin-top:10px">
+        <span class="sub">Aufgaben pro Seite</span>
+        <div class="seg" id="perSeg" role="group" aria-label="Aufgaben pro Seite" style="margin-top:4px">
+          <button type="button" data-v="1">1</button><button type="button" data-v="2">2</button>
+          <button type="button" data-v="4">4</button><button type="button" data-v="6">6</button>
+        </div>
+      </div>
+      <div class="row"><span>Name- und Datumszeile</span><label class="switch"><input type="checkbox" id="optName"><i></i></label></div>
+      <div class="row"><span>Lösungsseite anhängen</span><label class="switch"><input type="checkbox" id="optSol"><i></i></label></div>
+      <div class="row"><span>Anleitung unten auf dem Blatt</span><label class="switch"><input type="checkbox" id="optInstr"><i></i></label></div>
+      <div class="row"><span>Schwarz-Weiß (für S/W-Drucker)</span><label class="switch"><input type="checkbox" id="optBW"><i></i></label></div>
+      <div class="row"><span>Sprache</span><div class="seg" id="langSeg" role="group" aria-label="Sprache"><button type="button" data-v="de" lang="de">Deutsch</button><button type="button" data-v="en" lang="en">English</button></div></div>
+      <p class="sub" id="seenInfo" style="margin:10px 0 0"></p>
+      <button class="add" id="seenReset" type="button" style="margin-top:6px;width:100%;padding:6px">Verlauf löschen</button>
+    </section>
+
+    <div class="actions">
+      <div class="progress" aria-hidden="true"><b id="prog"></b></div>
+      <div class="status" id="status" role="status"></div>
+      <button class="btn primary" id="genBtn" type="button">Aufgaben erzeugen</button>
+      <button class="btn ghost" id="pdfBtn" type="button">PDF herunterladen</button>
+    </div>
+  </aside>
+
+  <main class="work">
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tabPrev" aria-selected="true" aria-controls="panelPrev">Vorschau<span class="count" id="pageCount">0</span></button>
+      <button role="tab" id="tabPlay" aria-selected="false" aria-controls="panelPlay">Lösen<span class="count" id="solvedCount">0/0</span></button>
+    </div>
+
+    <section class="panel" id="panelPrev" role="tabpanel" aria-labelledby="tabPrev">
+      <p class="tip-line">So sieht die PDF aus. Tippe auf ein Brett, um die Aufgabe direkt zu lösen.</p>
+      <div class="sheets" id="sheets"></div>
+    </section>
+
+    <section class="panel" id="panelPlay" role="tabpanel" aria-labelledby="tabPlay" hidden>
+      <div class="play">
+        <div class="picker" id="picker"></div>
+        <div class="boardwrap">
+          <div class="board" id="board" aria-label="Schachbrett"></div>
+        </div>
+        <div class="side">
+          <div class="win" id="win" hidden></div>
+          <div class="card">
+            <h3 id="pTitle"></h3>
+            <div class="sub" id="pSub"></div>
+            <div class="goalline">
+              <div class="stat"><b id="pMoves">0</b><span>Deine Züge</span></div>
+              <div class="stat"><b id="pGoal">0</b><span>Ziel</span></div>
+              <div class="stat"><b id="pTips">0</b><span>Tipps</span></div>
+            </div>
+          </div>
+          <div class="msg" id="pMsg" role="status"></div>
+          <div class="moves" id="pList" aria-label="Deine Züge"></div>
+          <div class="ctrl">
+            <button class="btn ghost tipbtn" id="tipBtn" type="button"><span id="tipText">Tipp</span><span class="tiplvl"><i></i><i></i><i></i><i></i></span></button>
+            <button class="btn ghost" id="undoBtn" type="button">Zug zurück</button>
+            <button class="btn ghost" id="resetBtn" type="button">Neu starten</button>
+            <button class="btn ghost" id="dangerBtn" type="button" aria-pressed="false">Gefahrenfelder</button>
+            <button class="btn ghost" id="solBtn" type="button">Lösung zeigen</button>
+          </div>
+          <div class="card">
+            <ul class="rules" id="rules"></ul>
+          </div>
+          <p class="credit">Figuren: „cburnett“ von Colin M. L. Burnett, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>, wie auf lichess.org.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script type="text/plain" id="engine-src">
+// ---- Labyrinth-Engine (läuft im Worker und auf der Seite) ----
+const ROOK=[[1,0],[-1,0],[0,1],[0,-1]], BISH=[[1,1],[1,-1],[-1,1],[-1,-1]];
+const KN=[[1,2],[2,1],[2,-1],[1,-2],[-1,-2],[-2,-1],[-2,1],[-1,2]];
+const MAX_FIG=12;
+function targets(p,sq,occ){
+  const f=sq&7,r=sq>>3,out=[];
+  if(p==='R'||p==='B'||p==='Q'){
+    const dirs=(p!=='B'?ROOK:[]).concat(p!=='R'?BISH:[]);
+    for(const [df,dr] of dirs){let nf=f+df,nr=r+dr;
+      while(nf>=0&&nf<8&&nr>=0&&nr<8){const s=nf+8*nr;out.push(s);if(occ.has(s))break;nf+=df;nr+=dr;}}
+  }else if(p==='N'){for(const [a,b] of KN){const nf=f+a,nr=r+b;if(nf>=0&&nf<8&&nr>=0&&nr<8)out.push(nf+8*nr);}}
+  else if(p==='K'){for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){if(!a&&!b)continue;const nf=f+a,nr=r+b;if(nf>=0&&nf<8&&nr>=0&&nr<8)out.push(nf+8*nr);}}
+  else if(p==='P'){if(r>0){if(f>0)out.push(f-1+8*(r-1));if(f<7)out.push(f+1+8*(r-1));}}
+  return out;
+}
+// Stellung, wenn die Figuren aus mask geschlagen sind
+function boardState(blacks,mask){
+  const alive=new Map();blacks.forEach((b,i)=>{if(!(mask>>i&1))alive.set(b.sq,i);});
+  const attackers=new Map();
+  for(const [sq,i] of alive){for(const t of targets(blacks[i].p,sq,alive)){if(!attackers.has(t))attackers.set(t,[]);attackers.get(t).push(i);}}
+  return {alive,attackers};
+}
+function kingSq(blacks){return blacks.find(b=>b.p==='K').sq;}
+// Züge der weißen Figur in einer Stellung: [{sq,cap:index|-1}]
+function legalMoves(wp,pos,blacks,mask,allowCap,st){
+  st=st||boardState(blacks,mask);const res=[];
+  for(const t of targets(wp,pos,st.alive)){
+    if(st.attackers.has(t))continue;
+    if(st.alive.has(t)){const i=st.alive.get(t);if(!allowCap||blacks[i].p==='K')continue;res.push({sq:t,cap:i});}
+    else res.push({sq:t,cap:-1});
+  }
+  return res;
+}
+function givesCheck(wp,sq,blacks,mask,st){st=st||boardState(blacks,mask);return targets(wp,sq,st.alive).includes(kingSq(blacks));}
+// BFS über (Feld, geschlagene Figuren). Liefert {path:[{sq,cap}], ways} oder null
+function solve(wp,start,blacks,allowCap,mask0,checkStart){
+  mask0=mask0||0;const cache=new Map();
+  const S=m=>{let s=cache.get(m);if(!s){s=boardState(blacks,m);cache.set(m,s);}return s;};
+  const st0=S(mask0);
+  if(checkStart){if(st0.alive.has(start)||st0.attackers.has(start)||givesCheck(wp,start,blacks,mask0,st0))return null;}
+  const key=(p,m)=>m*64+p, k0=key(start,mask0);
+  const dist=new Map([[k0,0]]),ways=new Map([[k0,1]]),prev=new Map([[k0,-1]]);
+  let q=[k0],goalD=-1;const goals=[];
+  for(let qi=0;qi<q.length;qi++){
+    const cur=q[qi],d=dist.get(cur);if(goalD>=0&&d>=goalD)break;
+    const pos=cur&63,mask=Math.floor(cur/64),st=S(mask);
+    for(const mv of legalMoves(wp,pos,blacks,mask,allowCap,st)){
+      const nm=mv.cap>=0?(mask|1<<mv.cap):mask,nk=key(mv.sq,nm);
+      if(!dist.has(nk)){dist.set(nk,d+1);ways.set(nk,ways.get(cur));prev.set(nk,cur);
+        if(givesCheck(wp,mv.sq,blacks,nm,S(nm))){if(goalD<0)goalD=d+1;goals.push(nk);}else q.push(nk);}
+      else if(dist.get(nk)===d+1)ways.set(nk,ways.get(nk)+ways.get(cur));
+    }
+  }
+  if(!goals.length)return null;
+  const path=[];let k=goals[0];
+  while(k!==k0){const b=prev.get(k),m1=Math.floor(k/64),m0=Math.floor(b/64);
+    let cap=-1;if(m1!==m0){cap=Math.log2(m1^m0)|0;}path.push({sq:k&63,cap});k=b;}
+  path.reverse();
+  let total=0;for(const g of goals)total+=ways.get(g);
+  return {path,ways:total};
+}
+function minFig(wp,moves){return wp==='Q'?Math.min(MAX_FIG,Math.max(4,moves+2)):Math.max(2,Math.floor((moves+1)/2));}
+function genNew(j,allowCap,rnd,used,ms){
+  for(let t=0;t<25;t++){
+    let r=generate(j.p,j.m,j.k,j.wantCap,allowCap,rnd,ms);
+    if(!r&&allowCap)r=generate(j.p,j.m,j.k,!j.wantCap,allowCap,rnd,ms);
+    if(!r)return null;
+    const k=puzKey(j.p,r.start,r.blacks);
+    if(!used.has(k)){used.add(k);return r;}
+  }
+  return null;
+}
+function puzKey(wp,start,blacks){return wp+start+':'+blacks.map(b=>b.p+b.sq).sort().join(',');}
+function rngFrom(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function randBlack(sq,rnd){const pool=(sq>>3)>0&&(sq>>3)<7?'QRRBBNNNPPP':'QRRBBNNN';return pool[Math.floor(rnd()*pool.length)];}
+function pick(a,rnd){return a[Math.floor(rnd()*a.length)];}
+function mutate(start,blacks,rnd){
+  blacks=blacks.map(b=>({...b}));
+  const used=new Set(blacks.map(b=>b.sq));used.add(start);
+  const free=[];for(let s=0;s<64;s++)if(!used.has(s))free.push(s);
+  const op=rnd();
+  if(op<.2)start=pick(free,rnd);
+  else if(op<.35){const o=blacks.filter(b=>b.p!=='K');if(o.length){const b=pick(o,rnd);b.p=randBlack(b.sq,rnd);}}
+  else{const b=pick(blacks,rnd);b.sq=pick(free,rnd);if(b.p==='P'&&((b.sq>>3)===0||(b.sq>>3)===7))b.p='N';}
+  return [start,blacks];
+}
+function score(wp,start,blacks,moves,wantCap,allowCap){
+  const r=solve(wp,start,blacks,allowCap,0,true);if(!r)return [1000,null];
+  const hasCap=r.path.some(m=>m.cap>=0);
+  return [Math.abs(r.path.length-moves)*10+(allowCap&&hasCap!==wantCap?5:0)+(r.ways>1?1:0),r.path];
+}
+function generate(wp,moves,nfig,wantCap,allowCap,rnd,ms){
+  const end=Date.now()+ms;let best=null;
+  while(Date.now()<end){
+    const sq=[];while(sq.length<nfig+2){const s=Math.floor(rnd()*64);if(!sq.includes(s))sq.push(s);}
+    let blacks=[{sq:sq[0],p:'K'}];for(let i=1;i<=nfig;i++)blacks.push({sq:sq[i],p:randBlack(sq[i],rnd)});
+    let start=sq[nfig+1];let [cur,path]=score(wp,start,blacks,moves,wantCap,allowCap);
+    for(let it=0;it<400;it++){
+      if(cur===0)return {start,blacks,path};
+      if(cur<=5&&!best)best={start,blacks,path};
+      const [ns,nb]=mutate(start,blacks,rnd);const [s,p]=score(wp,ns,nb,moves,wantCap,allowCap);
+      if(s<=cur){start=ns;blacks=nb;cur=s;path=p;}
+    }
+  }
+  return best;
+}
+</script>
+
+<script>
+const PIECES = {"wP": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PHBhdGggZD0iTTIyLjUgOWMtMi4yMSAwLTQgMS43OS00IDQgMCAuODkuMjkgMS43MS43OCAyLjM4QzE3LjMzIDE2LjUgMTYgMTguNTkgMTYgMjFjMCAyLjAzLjk0IDMuODQgMi40MSA1LjAzLTMgMS4wNi03LjQxIDUuNTUtNy40MSAxMy40N2gyM2MwLTcuOTItNC40MS0xMi40MS03LjQxLTEzLjQ3IDEuNDctMS4xOSAyLjQxLTMgMi40MS01LjAzIDAtMi40MS0xLjMzLTQuNS0zLjI4LTUuNjIuNDktLjY3Ljc4LTEuNDkuNzgtMi4zOCAwLTIuMjEtMS43OS00LTQtNHoiIGZpbGw9IiNmZmYiIHN0cm9rZT0iIzAwMCIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvc3ZnPg==", "wB": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxnIGZpbGw9IiNmZmYiIHN0cm9rZS1saW5lY2FwPSJidXR0Ij48cGF0aCBkPSJNOSAzNmMzLjM5LS45NyAxMC4xMS40MyAxMy41LTIgMy4zOSAyLjQzIDEwLjExIDEuMDMgMTMuNSAyIDAgMCAxLjY1LjU0IDMgMi0uNjguOTctMS42NS45OS0zIC41LTMuMzktLjk3LTEwLjExLjQ2LTEzLjUtMS0zLjM5IDEuNDYtMTAuMTEuMDMtMTMuNSAxLTEuMzU0LjQ5LTIuMzIzLjQ3LTMtLjUgMS4zNTQtMS45NCAzLTIgMy0yeiIvPjxwYXRoIGQ9Ik0xNSAzMmMyLjUgMi41IDEyLjUgMi41IDE1IDAgLjUtMS41IDAtMiAwLTIgMC0yLjUtMi41LTQtMi41LTQgNS41LTEuNSA2LTExLjUtNS0xNS41LTExIDQtMTAuNSAxNC01IDE1LjUgMCAwLTIuNSAxLjUtMi41IDQgMCAwLS41LjUgMCAyeiIvPjxwYXRoIGQ9Ik0yNSA4YTIuNSAyLjUgMCAxIDEtNSAwIDIuNSAyLjUgMCAxIDEgNSAweiIvPjwvZz48cGF0aCBkPSJNMTcuNSAyNmgxME0xNSAzMGgxNW0tNy41LTE0LjV2NU0yMCAxOGg1IiBzdHJva2UtbGluZWpvaW49Im1pdGVyIi8+PC9nPjwvc3ZnPg==", "wN": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0yMiAxMGMxMC41IDEgMTYuNSA4IDE2IDI5SDE1YzAtOSAxMC02LjUgOC0yMSIgZmlsbD0iI2ZmZiIvPjxwYXRoIGQ9Ik0yNCAxOGMuMzggMi45MS01LjU1IDcuMzctOCA5LTMgMi0yLjgyIDQuMzQtNSA0LTEuMDQyLS45NCAxLjQxLTMuMDQgMC0zLTEgMCAuMTkgMS4yMy0xIDItMSAwLTQuMDAzIDEtNC00IDAtMiA2LTEyIDYtMTJzMS44OS0xLjkgMi0zLjVjLS43My0uOTk0LS41LTItLjUtMyAxLTEgMyAyLjUgMyAyLjVoMnMuNzgtMS45OTIgMi41LTNjMSAwIDEgMyAxIDMiIGZpbGw9IiNmZmYiLz48cGF0aCBkPSJNOS41IDI1LjVhLjUuNSAwIDEgMS0xIDAgLjUuNSAwIDEgMSAxIDB6bTUuNDMzLTkuNzVhLjUgMS41IDMwIDEgMS0uODY2LS41LjUgMS41IDMwIDEgMSAuODY2LjV6IiBmaWxsPSIjMDAwIi8+PC9nPjwvc3ZnPg==", "wR": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0iI2ZmZiIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik05IDM5aDI3di0zSDl2M3ptMy0zdi00aDIxdjRIMTJ6bS0xLTIyVjloNHYyaDVWOWg1djJoNVY5aDR2NSIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiLz48cGF0aCBkPSJNMzQgMTRsLTMgM0gxNGwtMy0zIi8+PHBhdGggZD0iTTMxIDE3djEyLjVIMTRWMTciIHN0cm9rZS1saW5lY2FwPSJidXR0IiBzdHJva2UtbGluZWpvaW49Im1pdGVyIi8+PHBhdGggZD0iTTMxIDI5LjVsMS41IDIuNWgtMjBsMS41LTIuNSIvPjxwYXRoIGQ9Ik0xMSAxNGgyMyIgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIvPjwvZz48L3N2Zz4=", "wQ": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0iI2ZmZiIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik04IDEyYTIgMiAwIDEgMS00IDAgMiAyIDAgMSAxIDQgMHptMTYuNS00LjVhMiAyIDAgMSAxLTQgMCAyIDIgMCAxIDEgNCAwek00MSAxMmEyIDIgMCAxIDEtNCAwIDIgMiAwIDEgMSA0IDB6TTE2IDguNWEyIDIgMCAxIDEtNCAwIDIgMiAwIDEgMSA0IDB6TTMzIDlhMiAyIDAgMSAxLTQgMCAyIDIgMCAxIDEgNCAweiIvPjxwYXRoIGQ9Ik05IDI2YzguNS0xLjUgMjEtMS41IDI3IDBsMi0xMi03IDExVjExbC01LjUgMTMuNS0zLTE1LTMgMTUtNS41LTE0VjI1TDcgMTRsMiAxMnoiIHN0cm9rZS1saW5lY2FwPSJidXR0Ii8+PHBhdGggZD0iTTkgMjZjMCAyIDEuNSAyIDIuNSA0IDEgMS41IDEgMSAuNSAzLjUtMS41IDEtMS41IDIuNS0xLjUgMi41LTEuNSAxLjUuNSAyLjUuNSAyLjUgNi41IDEgMTYuNSAxIDIzIDAgMCAwIDEuNS0xIDAtMi41IDAgMCAuNS0xLjUtMS0yLjUtLjUtMi41LS41LTIgLjUtMy41IDEtMiAyLjUtMiAyLjUtNC04LjUtMS41LTE4LjUtMS41LTI3IDB6IiBzdHJva2UtbGluZWNhcD0iYnV0dCIvPjxwYXRoIGQ9Ik0xMS41IDMwYzMuNS0xIDE4LjUtMSAyMiAwTTEyIDMzLjVjNi0xIDE1LTEgMjEgMCIgZmlsbD0ibm9uZSIvPjwvZz48L3N2Zz4=", "wK": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0yMi41IDExLjYzVjZNMjAgOGg1IiBzdHJva2UtbGluZWpvaW49Im1pdGVyIi8+PHBhdGggZD0iTTIyLjUgMjVzNC41LTcuNSAzLTEwLjVjMCAwLTEtMi41LTMtMi41cy0zIDIuNS0zIDIuNWMtMS41IDMgMyAxMC41IDMgMTAuNSIgZmlsbD0iI2ZmZiIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiLz48cGF0aCBkPSJNMTEuNSAzN2M1LjUgMy41IDE1LjUgMy41IDIxIDB2LTdzOS00LjUgNi0xMC41Yy00LTYuNS0xMy41LTMuNS0xNiA0VjI3di0zLjVjLTMuNS03LjUtMTMtMTAuNS0xNi00LTMgNiA1IDEwIDUgMTBWMzd6IiBmaWxsPSIjZmZmIi8+PHBhdGggZD0iTTExLjUgMzBjNS41LTMgMTUuNS0zIDIxIDBtLTIxIDMuNWM1LjUtMyAxNS41LTMgMjEgMG0tMjEgMy41YzUuNS0zIDE1LjUtMyAyMSAwIi8+PC9nPjwvc3ZnPg==", "bP": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PHBhdGggZD0iTTIyLjUgOWMtMi4yMSAwLTQgMS43OS00IDQgMCAuODkuMjkgMS43MS43OCAyLjM4QzE3LjMzIDE2LjUgMTYgMTguNTkgMTYgMjFjMCAyLjAzLjk0IDMuODQgMi40MSA1LjAzLTMgMS4wNi03LjQxIDUuNTUtNy40MSAxMy40N2gyM2MwLTcuOTItNC40MS0xMi40MS03LjQxLTEzLjQ3IDEuNDctMS4xOSAyLjQxLTMgMi40MS01LjAzIDAtMi40MS0xLjMzLTQuNS0zLjI4LTUuNjIuNDktLjY3Ljc4LTEuNDkuNzgtMi4zOCAwLTIuMjEtMS43OS00LTQtNHoiIHN0cm9rZT0iIzAwMCIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvc3ZnPg==", "bB": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxnIGZpbGw9IiMwMDAiIHN0cm9rZS1saW5lY2FwPSJidXR0Ij48cGF0aCBkPSJNOSAzNmMzLjM5LS45NyAxMC4xMS40MyAxMy41LTIgMy4zOSAyLjQzIDEwLjExIDEuMDMgMTMuNSAyIDAgMCAxLjY1LjU0IDMgMi0uNjguOTctMS42NS45OS0zIC41LTMuMzktLjk3LTEwLjExLjQ2LTEzLjUtMS0zLjM5IDEuNDYtMTAuMTEuMDMtMTMuNSAxLTEuMzU0LjQ5LTIuMzIzLjQ3LTMtLjUgMS4zNTQtMS45NCAzLTIgMy0yeiIvPjxwYXRoIGQ9Ik0xNSAzMmMyLjUgMi41IDEyLjUgMi41IDE1IDAgLjUtMS41IDAtMiAwLTIgMC0yLjUtMi41LTQtMi41LTQgNS41LTEuNSA2LTExLjUtNS0xNS41LTExIDQtMTAuNSAxNC01IDE1LjUgMCAwLTIuNSAxLjUtMi41IDQgMCAwLS41LjUgMCAyeiIvPjxwYXRoIGQ9Ik0yNSA4YTIuNSAyLjUgMCAxIDEtNSAwIDIuNSAyLjUgMCAxIDEgNSAweiIvPjwvZz48cGF0aCBkPSJNMTcuNSAyNmgxME0xNSAzMGgxNW0tNy41LTE0LjV2NU0yMCAxOGg1IiBzdHJva2U9IiNlY2VjZWMiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiLz48L2c+PC9zdmc+", "bN": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0yMiAxMGMxMC41IDEgMTYuNSA4IDE2IDI5SDE1YzAtOSAxMC02LjUgOC0yMSIgZmlsbD0iIzAwMCIvPjxwYXRoIGQ9Ik0yNCAxOGMuMzggMi45MS01LjU1IDcuMzctOCA5LTMgMi0yLjgyIDQuMzQtNSA0LTEuMDQyLS45NCAxLjQxLTMuMDQgMC0zLTEgMCAuMTkgMS4yMy0xIDItMSAwLTQuMDAzIDEtNC00IDAtMiA2LTEyIDYtMTJzMS44OS0xLjkgMi0zLjVjLS43My0uOTk0LS41LTItLjUtMyAxLTEgMyAyLjUgMyAyLjVoMnMuNzgtMS45OTIgMi41LTNjMSAwIDEgMyAxIDMiIGZpbGw9IiMwMDAiLz48cGF0aCBkPSJNOS41IDI1LjVhLjUuNSAwIDEgMS0xIDAgLjUuNSAwIDEgMSAxIDB6bTUuNDMzLTkuNzVhLjUgMS41IDMwIDEgMS0uODY2LS41LjUgMS41IDMwIDEgMSAuODY2LjV6IiBmaWxsPSIjZWNlY2VjIiBzdHJva2U9IiNlY2VjZWMiLz48cGF0aCBkPSJNMjQuNTUgMTAuNGwtLjQ1IDEuNDUuNS4xNWMzLjE1IDEgNS42NSAyLjQ5IDcuOSA2Ljc1UzM1Ljc1IDI5LjA2IDM1LjI1IDM5bC0uMDUuNWgyLjI1bC4wNS0uNWMuNS0xMC4wNi0uODgtMTYuODUtMy4yNS0yMS4zNC0yLjM3LTQuNDktNS43OS02LjY0LTkuMTktNy4xNmwtLjUxLS4xeiIgZmlsbD0iI2VjZWNlYyIgc3Ryb2tlPSJub25lIi8+PC9nPjwvc3ZnPg==", "bR": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik05IDM5aDI3di0zSDl2M3ptMy41LTdsMS41LTIuNWgxN2wxLjUgMi41aC0yMHptLS41IDR2LTRoMjF2NEgxMnoiIHN0cm9rZS1saW5lY2FwPSJidXR0Ii8+PHBhdGggZD0iTTE0IDI5LjV2LTEzaDE3djEzSDE0eiIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiLz48cGF0aCBkPSJNMTQgMTYuNUwxMSAxNGgyM2wtMyAyLjVIMTR6TTExIDE0VjloNHYyaDVWOWg1djJoNVY5aDR2NUgxMXoiIHN0cm9rZS1saW5lY2FwPSJidXR0Ii8+PHBhdGggZD0iTTEyIDM1LjVoMjFtLTIwLTRoMTltLTE4LTJoMTdtLTE3LTEzaDE3TTExIDE0aDIzIiBmaWxsPSJub25lIiBzdHJva2U9IiNlY2VjZWMiIHN0cm9rZS13aWR0aD0iMSIgc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIvPjwvZz48L3N2Zz4=", "bQ": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxnIHN0cm9rZT0ibm9uZSI+PGNpcmNsZSBjeD0iNiIgY3k9IjEyIiByPSIyLjc1Ii8+PGNpcmNsZSBjeD0iMTQiIGN5PSI5IiByPSIyLjc1Ii8+PGNpcmNsZSBjeD0iMjIuNSIgY3k9IjgiIHI9IjIuNzUiLz48Y2lyY2xlIGN4PSIzMSIgY3k9IjkiIHI9IjIuNzUiLz48Y2lyY2xlIGN4PSIzOSIgY3k9IjEyIiByPSIyLjc1Ii8+PC9nPjxwYXRoIGQ9Ik05IDI2YzguNS0xLjUgMjEtMS41IDI3IDBsMi41LTEyLjVMMzEgMjVsLS4zLTE0LjEtNS4yIDEzLjYtMy0xNC41LTMgMTQuNS01LjItMTMuNkwxNCAyNSA2LjUgMTMuNSA5IDI2eiIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiLz48cGF0aCBkPSJNOSAyNmMwIDIgMS41IDIgMi41IDQgMSAxLjUgMSAxIC41IDMuNS0xLjUgMS0xLjUgMi41LTEuNSAyLjUtMS41IDEuNS41IDIuNS41IDIuNSA2LjUgMSAxNi41IDEgMjMgMCAwIDAgMS41LTEgMC0yLjUgMCAwIC41LTEuNS0xLTIuNS0uNS0yLjUtLjUtMiAuNS0zLjUgMS0yIDIuNS0yIDIuNS00LTguNS0xLjUtMTguNS0xLjUtMjcgMHoiIHN0cm9rZS1saW5lY2FwPSJidXR0Ii8+PHBhdGggZD0iTTExIDM4LjVhMzUgMzUgMSAwIDAgMjMgMCIgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiLz48cGF0aCBkPSJNMTEgMjlhMzUgMzUgMSAwIDEgMjMgMG0tMjEuNSAyLjVoMjBtLTIxIDNhMzUgMzUgMSAwIDAgMjIgMG0tMjMgM2EzNSAzNSAxIDAgMCAyNCAwIiBmaWxsPSJub25lIiBzdHJva2U9IiNlY2VjZWMiLz48L2c+PC9zdmc+", "bK": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0yMi41IDExLjYzVjYiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiLz48cGF0aCBkPSJNMjIuNSAyNXM0LjUtNy41IDMtMTAuNWMwIDAtMS0yLjUtMy0yLjVzLTMgMi41LTMgMi41Yy0xLjUgMyAzIDEwLjUgMyAxMC41IiBmaWxsPSIjMDAwIiBzdHJva2UtbGluZWNhcD0iYnV0dCIgc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIvPjxwYXRoIGQ9Ik0xMS41IDM3YzUuNSAzLjUgMTUuNSAzLjUgMjEgMHYtN3M5LTQuNSA2LTEwLjVjLTQtNi41LTEzLjUtMy41LTE2IDRWMjd2LTMuNWMtMy41LTcuNS0xMy0xMC41LTE2LTQtMyA2IDUgMTAgNSAxMFYzN3oiIGZpbGw9IiMwMDAiLz48cGF0aCBkPSJNMjAgOGg1IiBzdHJva2UtbGluZWpvaW49Im1pdGVyIi8+PHBhdGggZD0iTTMyIDI5LjVzOC41LTQgNi4wMy05LjY1QzM0LjE1IDE0IDI1IDE4IDIyLjUgMjQuNWwuMDEgMi4xLS4wMS0yLjFDMjAgMTggOS45MDYgMTQgNi45OTcgMTkuODVjLTIuNDk3IDUuNjUgNC44NTMgOSA0Ljg1MyA5IiBzdHJva2U9IiNlY2VjZWMiLz48cGF0aCBkPSJNMTEuNSAzMGM1LjUtMyAxNS41LTMgMjEgMG0tMjEgMy41YzUuNS0zIDE1LjUtMyAyMSAwbS0yMSAzLjVjNS41LTMgMTUuNS0zIDIxIDAiIHN0cm9rZT0iI2VjZWNlYyIvPjwvZz48L3N2Zz4="};
+// ---------------- Sprache ----------------
+// Deutsch oder Englisch: eigene Wahl, sonst die Wahl auf den Projektseiten, sonst die Systemsprache. Umschalten lädt neu.
+// Texte im Programm stehen als T("deutsch", "english") an Ort und Stelle, die festen Texte im HTML übersetzt EN.
+function sprachwahl() { let s; try { s = localStorage.getItem("schachlab_sprache") || localStorage.getItem("seite-sprache"); } catch (e) {} return (s || navigator.language || "de").startsWith("de") ? "de" : "en"; }
+const SPRACHE = sprachwahl();
+const T = (de, en) => SPRACHE === "de" ? de : en;
+const EN = {
+  "Einstellungen": "Settings",
+  "Schach-Labyrinth": "Chess Maze",
+  "Aufgaben-Generator mit Lösen-Modus": "Puzzle generator with solve mode",
+  "Aufgaben": "Puzzles",
+  "+ Gruppe hinzufügen": "+ Add group",
+  "Schlagen": "Captures",
+  "Aus": "Off",
+  "Manchmal": "Sometimes",
+  "Immer": "Always",
+  "Anteil der Aufgaben mit Schlagzug:": "Share of puzzles with a capture:",
+  "Blatt": "Sheet",
+  "Überschrift": "Heading",
+  "Aufgaben pro Seite": "Puzzles per page",
+  "Name- und Datumszeile": "Name and date line",
+  "Lösungsseite anhängen": "Add solutions page",
+  "Anleitung unten auf dem Blatt": "Instructions at the bottom",
+  "Schwarz-Weiß (für S/W-Drucker)": "Black and white (for B/W printers)",
+  "Sprache": "Language",
+  "Verlauf löschen": "Clear history",
+  "Aufgaben erzeugen": "Create puzzles",
+  "PDF herunterladen": "Download PDF",
+  "Vorschau": "Preview",
+  "Lösen": "Solve",
+  "So sieht die PDF aus. Tippe auf ein Brett, um die Aufgabe direkt zu lösen.": "This is what the PDF looks like. Tap a board to solve the puzzle right here.",
+  "Schachbrett": "Chessboard",
+  "Deine Züge": "Your moves",
+  "Ziel": "Goal",
+  "Tipps": "Hints",
+  "Tipp": "Hint",
+  "Zug zurück": "Take back",
+  "Neu starten": "Restart",
+  "Gefahrenfelder": "Danger squares",
+  "Lösung zeigen": "Show solution",
+  "Figuren: „cburnett“ von Colin M. L. Burnett,": "Pieces: “cburnett” by Colin M. L. Burnett,",
+  ", wie auf lichess.org.": ", as on lichess.org."
+};
+document.documentElement.lang = SPRACHE;
+if (SPRACHE === "en") {
+  document.title = EN["Schach-Labyrinth"];
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (w.nextNode()) { const t = w.currentNode, k = t.data.trim(); if (EN[k]) t.data = t.data.replace(k, EN[k]); }
+  for (const el of document.querySelectorAll("[aria-label]")) { const k = EN[el.getAttribute("aria-label")]; if (k) el.setAttribute("aria-label", k); }
+}
+for (const b of document.getElementById("langSeg").children) {
+  b.setAttribute("aria-pressed", b.dataset.v === SPRACHE);
+  b.onclick = () => { try { localStorage.setItem("schachlab_sprache", b.dataset.v); } catch (e) {} location.reload(); };
+}
+
+const NAMES = T({K:"König",Q:"Dame",R:"Turm",B:"Läufer",N:"Springer",P:"Bauer"}, {K:"king",Q:"queen",R:"rook",B:"bishop",N:"knight",P:"pawn"});
+const TITEL = p => NAMES[p][0].toUpperCase() + NAMES[p].slice(1);   // am Satz- oder Zeilenanfang
+// "dein Turm", "deinen Turm" (Wen-Fall), "deine Dame"
+const DEIN = p => T(p === "Q" ? "deine " : "dein ", "your ") + NAMES[p], DEINEN = p => T(p === "Q" ? "deine " : "deinen ", "your ") + NAMES[p];
+const zuege = n => T(n === 1 ? "Zug" : "Züge", n === 1 ? "move" : "moves"), zuegen = n => T(n === 1 ? "Zug" : "Zügen", n === 1 ? "move" : "moves");
+const FILES = "abcdefgh";
+const sqName = s => FILES[s & 7] + ((s >> 3) + 1);
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+const ENGINE_SRC = $("engine-src").textContent;
+const E = new Function(ENGINE_SRC + "; return {targets,boardState,legalMoves,givesCheck,solve,minFig,kingSq,MAX_FIG,puzKey};")();
+
+$("brandImg").src = PIECES.wN;
+
+// ---------------- Einstellungen ----------------
+const DEFAULTS = {
+  groups: [{n:2, p:"R", m:4, k:3}, {n:4, p:"B", m:6, k:4}],
+  cap: "some", share: 40, title: T("Schach-Labyrinth", "Chess Maze"), per: 6, name: true, sol: true, instr: true, bw: false
+};
+let S;
+try { S = Object.assign(structuredClone(DEFAULTS), JSON.parse(localStorage.getItem("schachlab") || "{}")); }
+catch (e) { S = structuredClone(DEFAULTS); }
+if (["Schach-Labyrinth", "Chess Maze"].includes(S.title)) S.title = DEFAULTS.title;   // Vorgabe folgt der Sprache, eigene Überschriften bleiben
+function save() { try { localStorage.setItem("schachlab", JSON.stringify(S)); } catch (e) {} }
+
+function clampGroup(g) {
+  g.n = Math.max(1, Math.min(30, g.n | 0 || 1));
+  g.m = Math.max(1, Math.min(15, g.m | 0 || 1));
+  const lo = E.minFig(g.p, g.m);
+  g.k = Math.max(lo, Math.min(E.MAX_FIG, g.k | 0 || lo));
+}
+
+function stepper(id, val, onSet) {
+  const w = document.createElement("div"); w.className = "stepper";
+  w.innerHTML = `<button type="button" aria-label="${T("weniger", "less")}">−</button><input id="${id}" type="number" inputmode="numeric" value="${val}"><button type="button" aria-label="${T("mehr", "more")}">+</button>`;
+  const [minus, inp, plus] = w.children;
+  minus.onclick = () => onSet(+inp.value - 1);
+  plus.onclick = () => onSet(+inp.value + 1);
+  inp.onchange = () => onSet(+inp.value);
+  return w;
+}
+
+function renderGroups() {
+  const box = $("groups"); box.innerHTML = "";
+  S.groups.forEach((g, gi) => {
+    clampGroup(g);
+    const el = document.createElement("div"); el.className = "group";
+    const pick = document.createElement("div"); pick.className = "pieces-pick"; pick.setAttribute("role", "group"); pick.setAttribute("aria-label", T("Figur", "Piece"));
+    for (const p of ["R", "B", "N", "Q"]) {
+      const b = document.createElement("button"); b.type = "button";
+      b.setAttribute("aria-pressed", g.p === p);
+      b.innerHTML = `<img src="${PIECES["w" + p]}" alt="">${TITEL(p)}`;
+      b.onclick = () => { g.p = p; changed(); };
+      pick.append(b);
+    }
+    const nums = document.createElement("div"); nums.className = "nums";
+    const mk = (label, id, key) => {
+      const d = document.createElement("div"); d.className = "num";
+      d.innerHTML = `<label for="${id}">${label}</label>`;
+      d.append(stepper(id, g[key], v => { g[key] = v; changed(); }));
+      return d;
+    };
+    nums.append(mk(T("Anzahl", "Number"), `g${gi}n`, "n"), mk(T("Züge", "Moves"), `g${gi}m`, "m"), mk(T("Schwarze Fig.", "Black pieces"), `g${gi}k`, "k"));
+    const del = document.createElement("button"); del.className = "del"; del.type = "button";
+    del.setAttribute("aria-label", T("Gruppe entfernen", "Remove group")); del.textContent = "✕";
+    del.disabled = S.groups.length === 1;
+    del.onclick = () => { S.groups.splice(gi, 1); changed(); };
+    nums.append(del);
+    const hint = document.createElement("p"); hint.className = "minhint";
+    hint.textContent = `${g.n}× ${NAMES[g.p]}, ${T("Schach in", "check in")} ${g.m} ${zuegen(g.m)} · ${T(`mindestens ${E.minFig(g.p, g.m)} schwarze Figuren (ohne König)`, `at least ${E.minFig(g.p, g.m)} black pieces (without the king)`)}`;
+    el.append(pick, nums, hint);
+    box.append(el);
+  });
+}
+
+function renderOptions() {
+  for (const b of $("capSeg").children) b.setAttribute("aria-pressed", b.dataset.v === S.cap);
+  for (const b of $("perSeg").children) b.setAttribute("aria-pressed", +b.dataset.v === S.per);
+  $("capShareRow").hidden = S.cap !== "some";
+  $("capShare").value = S.share; $("capShareVal").textContent = S.share + T(" %", "%");
+  $("capExplain").textContent = {
+    off: T("Die weiße Figur darf nichts schlagen. Schwarze Figuren sind nur Hindernisse.", "The white piece may not capture. Black pieces are only obstacles."),
+    some: T("Ungedeckte schwarze Figuren dürfen geschlagen werden. Bei einem Teil der Aufgaben ist ein Schlagzug für den kürzesten Weg nötig.", "Undefended black pieces may be captured. In some of the puzzles the shortest path needs a capture."),
+    always: T("Bei jeder Aufgabe muss für den kürzesten Weg eine ungedeckte Figur geschlagen werden.", "In every puzzle the shortest path needs the capture of an undefended piece.")
+  }[S.cap];
+  $("title").value = S.title; $("optName").checked = S.name; $("optSol").checked = S.sol; $("optInstr").checked = S.instr; $("optBW").checked = S.bw;
+}
+function changed() { renderGroups(); save(); }
+
+$("addGroup").onclick = () => { S.groups.push({n:2, p:"N", m:5, k:3}); changed(); };
+$("capSeg").onclick = e => { const v = e.target.closest("button")?.dataset.v; if (v) { S.cap = v; renderOptions(); save(); } };
+$("perSeg").onclick = e => { const v = e.target.closest("button")?.dataset.v; if (v) { S.per = +v; renderOptions(); save(); renderPreview(); } };
+$("capShare").oninput = e => { S.share = +e.target.value; $("capShareVal").textContent = S.share + T(" %", "%"); save(); };
+$("title").oninput = e => { S.title = e.target.value || DEFAULTS.title; save(); renderPreview(); };
+$("optName").onchange = e => { S.name = e.target.checked; save(); renderPreview(); };
+$("optSol").onchange = e => { S.sol = e.target.checked; save(); renderPreview(); };
+$("optInstr").onchange = e => { S.instr = e.target.checked; save(); renderPreview(); };
+$("optBW").onchange = e => { S.bw = e.target.checked; save(); renderPreview(); };
+
+// ---------------- Verlauf gegen Wiederholungen ----------------
+// Jede Aufgabe bekommt einen Code (Figur, Startfeld, schwarze Figuren). Nach jedem PDF-Download
+// werden die Codes im Browser gespeichert und die Seriennummer steigt; neue Aufgaben mit einem
+// schon gespeicherten Code werden beim Erzeugen verworfen.
+const SEEN_KEY = "schachlab_verlauf", SEEN_MAX = 20000;
+let SEEN = [], SERIE = {n: 1, used: false};
+try { const v = JSON.parse(localStorage.getItem(SEEN_KEY) || "{}"); SEEN = v.seen || []; SERIE.n = v.serie || 1; } catch (e) {}
+function saveSeen() { try { localStorage.setItem(SEEN_KEY, JSON.stringify({seen: SEEN.slice(-SEEN_MAX), serie: SERIE.n})); } catch (e) {} }
+function renderSeen() {
+  $("seenInfo").textContent = SEEN.length
+    ? T(`Nächstes PDF: Serie ${SERIE.n}. ${SEEN.length} Aufgaben aus früheren PDFs werden nicht wiederholt.`, `Next PDF: series ${SERIE.n}. ${SEEN.length} puzzles from earlier PDFs will not be repeated.`)
+    : T(`Nächstes PDF: Serie ${SERIE.n}. Noch keine Aufgaben gespeichert.`, `Next PDF: series ${SERIE.n}. No puzzles saved yet.`);
+  $("seenReset").hidden = !SEEN.length;
+}
+$("seenReset").onclick = () => {
+  if (!confirm(T("Verlauf löschen? Danach können auch schon gedruckte Aufgaben wieder vorkommen.", "Clear history? After that, puzzles you have already printed can appear again."))) return;
+  SEEN = []; SERIE.n = 1; saveSeen(); renderSeen();
+};
+
+// ---------------- Erzeugen (Web Worker) ----------------
+let PUZ = [];          // {p, start, blacks, path, allowCap}
+// Die aktuellen Aufgaben samt Lösefortschritt bleiben beim Neuladen erhalten.
+const PUZ_KEY = "schachlab_aufgaben";
+function savePuz() {
+  try { localStorage.setItem(PUZ_KEY, JSON.stringify({puz: PUZ, solved: [...play.solved], remembered: !!PUZ.remembered})); } catch (e) {}
+}
+function loadSavedPuz() {
+  try {
+    const v = JSON.parse(localStorage.getItem(PUZ_KEY) || "null");
+    if (!v || !Array.isArray(v.puz) || !v.puz.length) return false;
+    PUZ = v.puz; PUZ.remembered = !!v.remembered; play.solved = new Set(v.solved || []);
+    return true;
+  } catch (e) { return false; }
+}
+let worker = null;
+const workerSrc = ENGINE_SRC + `
+self.onmessage = e => {
+  const {jobs, allowCap, seed, seen} = e.data; const rnd = rngFrom(seed); const out = [];
+  const used = new Set(seen);
+  for (let i = 0; i < jobs.length; i++) {
+    const j = jobs[i];
+    const r = genNew(j, allowCap, rnd, used, 9000);
+    if (!r) { self.postMessage({fail: j}); return; }
+    out.push({p: j.p, start: r.start, blacks: r.blacks, path: r.path, allowCap});
+    self.postMessage({progress: (i + 1) / jobs.length, done: i + 1, total: jobs.length});
+  }
+  self.postMessage({result: out});
+};`;
+
+function setStatus(t, err) { $("status").textContent = t; $("status").classList.toggle("err", !!err); }
+
+function generateAll() {
+  if (worker) { worker.terminate(); worker = null; }
+  S.groups.forEach(clampGroup);
+  const allowCap = S.cap !== "off";
+  const jobs = [];
+  const seedRnd = Math.random;
+  for (const g of S.groups) for (let i = 0; i < g.n; i++) {
+    const wantCap = S.cap === "always" ? true : S.cap === "some" ? seedRnd() < S.share / 100 : false;
+    jobs.push({p: g.p, m: g.m, k: g.k, wantCap});
+  }
+  $("genBtn").disabled = true; $("prog").style.width = "0";
+  setStatus(T(`Erzeuge ${jobs.length} Aufgaben …`, `Creating ${jobs.length} puzzles …`));
+  let url;
+  try { url = URL.createObjectURL(new Blob([workerSrc], {type: "text/javascript"})); worker = new Worker(url); }
+  catch (e) { worker = null; }
+  const finish = res => {
+    PUZ = res; play.idx = 0; play.solved = new Set(); savePuz();
+    $("genBtn").disabled = false; $("prog").style.width = "100%";
+    const caps = PUZ.filter(p => p.path.some(m => m.cap >= 0)).length;
+    setStatus(T(`${PUZ.length} Aufgaben fertig`, `${PUZ.length} puzzles ready`) + (allowCap ? T(`, davon ${caps} mit Schlagzug.`, `, ${caps} of them with a capture.`) : "."));
+    renderPreview(); loadPuzzle(0);
+  };
+  const fail = j => {
+    $("genBtn").disabled = false;
+    setStatus(T(`Für ${NAMES[j.p]} mit ${j.m} ${zuegen(j.m)} und ${j.k} Figuren wurde keine Aufgabe gefunden. Nimm weniger Züge oder mehr Figuren`, `No puzzle found for a ${NAMES[j.p]} with ${j.m} ${zuegen(j.m)} and ${j.k} pieces. Use fewer moves or more pieces`) + (SEEN.length ? T(" – oder lösche den Verlauf, falls alle passenden Aufgaben schon gedruckt wurden.", ", or clear the history in case all matching puzzles have already been printed.") : "."), true);
+  };
+  if (!worker) { // ohne Worker: auf der Seite rechnen
+    const W = new Function(ENGINE_SRC + "; return {genNew, rngFrom};")();
+    const rnd = W.rngFrom(Date.now()); const out = [], used = new Set(SEEN);
+    for (const j of jobs) {
+      const r = W.genNew(j, allowCap, rnd, used, 6000);
+      if (!r) return fail(j);
+      out.push({p: j.p, start: r.start, blacks: r.blacks, path: r.path, allowCap});
+    }
+    return finish(out);
+  }
+  worker.onmessage = e => {
+    const d = e.data;
+    if (d.progress) { $("prog").style.width = (d.progress * 100) + "%"; setStatus(T(`Aufgabe ${d.done} von ${d.total} …`, `Puzzle ${d.done} of ${d.total} …`)); }
+    if (d.fail) { fail(d.fail); worker.terminate(); worker = null; }
+    if (d.result) { finish(d.result); worker.terminate(); worker = null; URL.revokeObjectURL(url); }
+  };
+  worker.postMessage({jobs, allowCap, seed: (Math.random() * 2 ** 31) | 0, seen: SEEN});
+}
+$("genBtn").onclick = generateAll;
+
+// ---------------- Seitenlayout (für Vorschau und PDF) ----------------
+const PW = 595.28, PH = 841.89;
+const C_COLOR = {ink: "#262421", light: "#f0d9b5", dark: "#b58863", row1: "#f3ece2", row2: "#e8dccb", muted: "#6b6660", arrow: "#15781B", arrowCap: "#c0392b", head: "#eeebe6"};
+// Schwarz-Weiß: helle Felder weiß, dunkle hellgrau, damit Figuren auf S/W-Ausdrucken gut erkennbar bleiben
+const C_BW = {ink: "#000000", light: "#ffffff", dark: "#bdbdbd", row1: "#ffffff", row2: "#ececec", muted: "#555555", arrow: "#000000", arrowCap: "#6e6e6e", head: "#ededed"};
+let C = C_COLOR;
+function gridFor(n) { return ({1: [1, 1], 2: [1, 2], 3: [1, 3], 4: [2, 2]})[n] || [2, 3]; }
+
+function layout() {
+  C = S.bw ? C_BW : C_COLOR;
+  const pages = [], per = S.per;
+  const chunks = [];
+  for (let i = 0; i < PUZ.length; i += per) chunks.push(PUZ.slice(i, i + per));
+  const allowCap = PUZ.some(p => p.allowCap);
+  const total = chunks.length + (S.sol ? Math.ceil(PUZ.length / SOL_PER_PAGE) : 0);
+  let nr = 0;
+  chunks.forEach((chunk, ci) => {
+    const ops = [];
+    header(ops, S.title, T(`Seite ${ci + 1} von ${total}`, `Page ${ci + 1} of ${total}`));
+    let top = 58;
+    if (S.name) {
+      ops.push({t: "text", x: 24, y: 72, s: 10, str: "Name:", color: C.ink, bold: true});
+      ops.push({t: "line", x1: 58, y1: 74, x2: 330, y2: 74, w: .6, color: C.muted});
+      ops.push({t: "text", x: 350, y: 72, s: 10, str: T("Datum:", "Date:"), color: C.ink, bold: true});
+      ops.push({t: "line", x1: 388, y1: 74, x2: PW - 24, y2: 74, w: .6, color: C.muted});
+      top = 84;
+    }
+    const [cols, rows] = gridFor(Math.min(per, PUZ.length));
+    const bottom = PH - (S.instr ? 58 : 24), side = 24;
+    const cw = (PW - 2 * side) / cols, ch = (bottom - top) / rows;
+    const small = cols === 2 || rows === 3;
+    chunk.forEach((pz, k) => {
+      nr++;
+      const cx = side + (k % cols) * cw;
+      let cy = top + Math.floor(k / cols) * ch;
+      const titleH = small ? 18 : 26;
+      const sq = Math.min((ch - titleH - 10) / 8.9, (cw - 30) / (8 + 8 * .42 + .6));
+      const bw = 8 * sq, tw = bw * .42, gap = sq * .6;
+      const x0 = cx + (cw - (bw + gap + tw)) / 2 + sq * .15;
+      const used = titleH + bw + 4 + sq * .5;
+      cy += Math.max(0, (ch - used) / 2);
+      const yb = cy + titleH + 4;
+      ops.push({t: "text", x: x0 - sq * .3, y: cy + titleH - 6, s: small ? 12 : 16, bold: true, str: `${nr}. ${TITEL(pz.p)}`, color: C.ink});
+      ops.push({t: "text", x: x0 + bw + gap + tw, y: cy + titleH - 6, s: small ? 9 : 12, str: `${T("Schach in", "Check in")} ${pz.path.length} ${zuegen(pz.path.length)}`, color: C.ink, align: "right"});
+      const fs = boardOps(ops, x0, yb, sq, pz);
+      // Tabelle
+      const n = pz.path.length, rh = Math.min(bw / (n + 1), sq * .75), tx = x0 + bw + gap;
+      const tfs = Math.min(11, rh * .6, tw * .11), zw = tw * .32;
+      ops.push({t: "rect", x: tx, y: yb, w: tw, h: rh, fill: C.head});
+      ops.push({t: "text", x: tx + zw / 2, y: yb + rh / 2 + tfs * .35, s: tfs, bold: true, str: T("Zug", "No."), color: C.ink, align: "center"});
+      ops.push({t: "text", x: tx + zw + (tw - zw) / 2, y: yb + rh / 2 + tfs * .35, s: tfs, bold: true, str: T("Feld", "Square"), color: C.ink, align: "center"});
+      for (let i = 0; i < n; i++) {
+        const y = yb + rh * (i + 1);
+        ops.push({t: "rect", x: tx, y, w: tw, h: rh, fill: i % 2 ? C.row2 : C.row1});
+        ops.push({t: "text", x: tx + zw / 2, y: y + rh / 2 + tfs * .35, s: tfs, str: String(i + 1), color: C.ink, align: "center"});
+      }
+      ops.push({t: "line", x1: tx + zw, y1: yb, x2: tx + zw, y2: yb + rh * (n + 1), w: .5, color: C.ink});
+      ops.push({t: "frame", x: tx, y: yb, w: tw, h: rh * (n + 1), color: C.muted, lw: .5});
+      ops.push({t: "hit", idx: nr - 1, x: x0 - fs * 1.6, y: cy, w: bw + gap + tw + fs * 1.6, h: titleH + bw + fs * 1.6 + 4});
+    });
+    const capLine = allowCap ? T("bis sie dem schwarzen König Schach gibt. Ungedeckte Figuren darfst du schlagen.", "until it gives check to the black king. You may capture undefended pieces.") : T("bis sie dem schwarzen König Schach gibt. Schlagen ist verboten.", "until it gives check to the black king. Captures are not allowed.");
+    if (S.instr) {
+      ops.push({t: "text", x: side, y: PH - 40, s: 9, bold: true, str: T("Anleitung:", "How to:"), color: C.ink});
+      ops.push({t: "text", x: side + 56, y: PH - 40, s: 9, str: T("Ziehe die weiße Figur nur auf sichere Felder (die keine schwarze Figur angreift),", "Move the white piece only to safe squares (not attacked by any black piece),"), color: C.ink});
+      ops.push({t: "text", x: side + 56, y: PH - 28, s: 9, str: capLine, color: C.ink});
+      ops.push({t: "text", x: side + 56, y: PH - 16, s: 9, str: T("Schreibe die Felder deiner Züge in die Tabelle.", "Write the squares of your moves in the table."), color: C.ink});
+    }
+    pages.push(ops);
+  });
+  if (S.sol && PUZ.length) {
+    // Lösungen: bis zu 12 kleine Bretter pro Seite (3 x 4) mit nummerierten Pfeilen
+    const cols = 3, rows = 4, side = 24, top = 58, bottom = PH - 30;
+    const cw = (PW - 2 * side) / cols, ch = (bottom - top) / rows;
+    for (let i = 0; i < PUZ.length; i += SOL_PER_PAGE) {
+      const ops = [];
+      header(ops, T("Lösungen", "Solutions"), T(`Seite ${pages.length + 1} von ${total}`, `Page ${pages.length + 1} of ${total}`));
+      PUZ.slice(i, i + SOL_PER_PAGE).forEach((pz, k) => {
+        const n = i + k + 1;
+        const cx = side + (k % cols) * cw, cy = top + Math.floor(k / cols) * ch;
+        const sq = Math.min((ch - 44) / 8, (cw - 22) / 8), bw = 8 * sq;
+        const x0 = cx + (cw - bw) / 2 + 4, yb = cy + 18;
+        ops.push({t: "text", x: x0 - 6, y: cy + 12, s: 10, bold: true, str: `${n}. ${TITEL(pz.p)}`, color: C.ink});
+        ops.push({t: "text", x: x0 + bw, y: cy + 12, s: 8, str: `${pz.path.length} ${zuege(pz.path.length)}`, color: C.muted, align: "right"});
+        boardOps(ops, x0, yb, sq, pz);
+        arrowOps(ops, x0, yb, sq, pz);
+        const line = [sqName(pz.start)].concat(pz.path.map(m => (m.cap >= 0 ? "x" : "") + sqName(m.sq))).join(" › ");
+        ops.push({t: "text", x: x0 + bw / 2, y: yb + bw + 19, s: 7.5, str: line, color: C.ink, align: "center"});
+      });
+      pages.push(ops);
+    }
+  }
+  return pages;
+}
+const SOL_PER_PAGE = 12;
+
+// Brett mit Koordinaten und Figuren; gibt die Schriftgröße der Koordinaten zurück
+function boardOps(ops, x0, yb, sq, pz) {
+  const bw = 8 * sq;
+  for (let f = 0; f < 8; f++) for (let r = 0; r < 8; r++)
+    ops.push({t: "rect", x: x0 + f * sq, y: yb + (7 - r) * sq, w: sq, h: sq, fill: (f + r) % 2 ? C.light : C.dark});
+  ops.push({t: "frame", x: x0, y: yb, w: bw, h: bw, color: C.ink, lw: Math.max(.8, sq / 26)});
+  const fs = Math.max(5.5, sq * .3);
+  for (let i = 0; i < 8; i++) {
+    ops.push({t: "text", x: x0 + i * sq + sq / 2, y: yb + bw + fs * 1.2, s: fs, bold: true, str: FILES[i], color: C.ink, align: "center"});
+    ops.push({t: "text", x: x0 - fs * .9, y: yb + (7 - i) * sq + sq / 2 + fs * .35, s: fs, bold: true, str: String(i + 1), color: C.ink, align: "center"});
+  }
+  const pieceOp = (key, s) => ops.push({t: "img", key, x: x0 + (s & 7) * sq + sq * .04, y: yb + (7 - (s >> 3)) * sq + sq * .04, w: sq * .92});
+  pz.blacks.forEach(b => pieceOp("b" + b.p, b.sq));
+  pieceOp("w" + pz.p, pz.start);
+  return fs;
+}
+
+// Nummerierte Pfeile für den Lösungsweg (Springer mit Knick, Schlagzüge rot)
+function arrowOps(ops, x0, yb, sq, pz) {
+  const ctr = s => [x0 + ((s & 7) + .5) * sq, yb + (7 - (s >> 3) + .5) * sq];
+  const badges = [];
+  let from = pz.start;
+  pz.path.forEach((m, i) => {
+    const color = m.cap >= 0 ? C.arrowCap : C.arrow;
+    const a = ctr(from), b = ctr(m.sq);
+    const pts = [a];
+    if (pz.p === "N") {
+      const df = Math.abs((m.sq & 7) - (from & 7));
+      pts.push(df === 2 ? [b[0], a[1]] : [a[0], b[1]]);
+    }
+    // Spitze etwas vor der Feldmitte enden lassen
+    const p = pts[pts.length - 1], len = Math.hypot(b[0] - p[0], b[1] - p[1]);
+    const ux = (b[0] - p[0]) / len, uy = (b[1] - p[1]) / len;
+    const tip = [b[0] - ux * sq * .12, b[1] - uy * sq * .12];
+    const head = sq * .42, hw = sq * .26;
+    const base = [tip[0] - ux * head, tip[1] - uy * head];
+    pts.push(base);
+    ops.push({t: "poly", pts, w: sq * .16, color, alpha: .85});
+    ops.push({t: "tri", pts: [tip, [base[0] - uy * hw, base[1] + ux * hw], [base[0] + uy * hw, base[1] - ux * hw]], color, alpha: .85});
+    // Nummer in die Mitte des Pfeils (beim Springer an den Knick)
+    const mid = pz.p === "N" ? pts[1] : [(a[0] + tip[0]) / 2, (a[1] + tip[1]) / 2];
+    badges.push({x: mid[0], y: mid[1], n: i + 1, color});
+    from = m.sq;
+  });
+  const r = sq * .27;
+  for (const g of badges) {
+    ops.push({t: "circle", x: g.x, y: g.y, r, fill: g.color, stroke: "#ffffff", lw: Math.max(.6, sq * .05)});
+    ops.push({t: "text", x: g.x, y: g.y + r * .42, s: r * 1.25, bold: true, str: String(g.n), color: "#ffffff", align: "center"});
+  }
+}
+function header(ops, title, sub) {
+  ops.push({t: "rect", x: 0, y: 0, w: PW, h: 46, fill: C.head});
+  ops.push({t: "text", x: 30, y: 30, s: 20, bold: true, str: title, color: C.ink});
+  if (sub) ops.push({t: "text", x: PW - 30, y: 29, s: 10, str: sub + (SERIE.used ? ` · ${T("Serie", "Series")} ${SERIE.n}` : ""), color: C.ink, align: "right"});
+}
+
+// ---- Vorschau als SVG ----
+function pageSVG(ops) {
+  let s = `<svg viewBox="0 0 ${PW} ${PH}" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica, Arial, sans-serif">`;
+  for (const o of ops) {
+    if (o.t === "rect") s += `<rect x="${o.x}" y="${o.y}" width="${o.w + .3}" height="${o.h + .3}" fill="${o.fill}"/>`;
+    else if (o.t === "frame") s += `<rect x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" fill="none" stroke="${o.color}" stroke-width="${o.lw}"/>`;
+    else if (o.t === "line") s += `<line x1="${o.x1}" y1="${o.y1}" x2="${o.x2}" y2="${o.y2}" stroke="${o.color}" stroke-width="${o.w}"/>`;
+    else if (o.t === "text") s += `<text x="${o.x}" y="${o.y}" font-size="${o.s}" fill="${o.color}" font-weight="${o.bold ? 700 : 400}" text-anchor="${o.align === "right" ? "end" : o.align === "center" ? "middle" : "start"}">${esc(o.str)}</text>`;
+    else if (o.t === "img") s += `<image href="${PIECES[o.key]}" x="${o.x}" y="${o.y}" width="${o.w}" height="${o.w}"/>`;
+    else if (o.t === "poly") s += `<polyline points="${o.pts.map(p => p.join(",")).join(" ")}" fill="none" stroke="${o.color}" stroke-width="${o.w}" stroke-linecap="round" stroke-linejoin="round" opacity="${o.alpha}"/>`;
+    else if (o.t === "tri") s += `<polygon points="${o.pts.map(p => p.join(",")).join(" ")}" fill="${o.color}" opacity="${o.alpha}"/>`;
+    else if (o.t === "circle") s += `<circle cx="${o.x}" cy="${o.y}" r="${o.r}" fill="${o.fill}" stroke="${o.stroke}" stroke-width="${o.lw}"/>`;
+    else if (o.t === "hit") s += `<g class="hit" data-idx="${o.idx}"><rect class="hl" x="${o.x - 4}" y="${o.y - 2}" width="${o.w + 8}" height="${o.h + 4}" rx="6" fill="rgba(58,122,74,.08)" stroke="#3a7a4a" stroke-width="1.5" opacity="0"/><rect x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" fill="transparent"><title>${T("Diese Aufgabe lösen", "Solve this puzzle")}</title></rect></g>`;
+  }
+  return s + "</svg>";
+}
+function renderPreview() {
+  const pages = layout(), box = $("sheets");
+  box.innerHTML = "";
+  pages.forEach((ops, i) => {
+    const d = document.createElement("div"); d.className = "sheet";
+    d.innerHTML = pageSVG(ops) + `<div class="sheet-label">${T("Seite", "Page")} ${i + 1}</div>`;
+    box.append(d);
+  });
+  if (!pages.length) box.innerHTML = `<p class="sub">${T("Noch keine Aufgaben. Stell links Gruppen zusammen und tippe auf „Aufgaben erzeugen“.", "No puzzles yet. Set up groups and tap “Create puzzles”.")}</p>`;
+  $("pageCount").textContent = pages.length;
+  updateSolvedCount();
+}
+$("sheets").onclick = e => {
+  const g = e.target.closest(".hit"); if (!g) return;
+  loadPuzzle(+g.dataset.idx); showTab("play");
+};
+
+// ---- PDF ----
+const PNG = {};
+function prepPNG() {
+  return Promise.all(Object.entries(PIECES).map(([k, src]) => new Promise(res => {
+    const img = new Image();
+    img.onload = () => { const c = document.createElement("canvas"); c.width = c.height = 180;
+      c.getContext("2d").drawImage(img, 0, 0, 180, 180); PNG[k] = c.toDataURL("image/png"); res(); };
+    img.onerror = res; img.src = src;
+  })));
+}
+const pngReady = prepPNG();
+let downloads = null;
+(async () => { try { downloads = window.claude?.use ? await window.claude.use("downloads") : null; } catch (e) { downloads = null; } })();
+
+function buildPDF() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({unit: "pt", format: "a4"});
+  doc.setProperties({title: S.title});
+  layout().forEach((ops, pi) => {
+    if (pi) doc.addPage();
+    for (const o of ops) {
+      if (o.t === "rect") { doc.setFillColor(o.fill); doc.rect(o.x, o.y, o.w + .3, o.h + .3, "F"); }
+      else if (o.t === "frame") { doc.setDrawColor(o.color); doc.setLineWidth(o.lw); doc.rect(o.x, o.y, o.w, o.h, "S"); }
+      else if (o.t === "line") { doc.setDrawColor(o.color); doc.setLineWidth(o.w); doc.line(o.x1, o.y1, o.x2, o.y2); }
+      else if (o.t === "text") { doc.setFont("helvetica", o.bold ? "bold" : "normal"); doc.setFontSize(o.s); doc.setTextColor(o.color);
+        doc.text(o.str, o.x, o.y, o.align ? {align: o.align} : undefined); }
+      else if (o.t === "img" && PNG[o.key]) doc.addImage(PNG[o.key], "PNG", o.x, o.y, o.w, o.w, o.key, "FAST");
+      else if (o.t === "poly" || o.t === "tri") {
+        doc.saveGraphicsState(); doc.setGState(new doc.GState({opacity: o.alpha}));
+        if (o.t === "poly") {
+          doc.setDrawColor(o.color); doc.setLineWidth(o.w); doc.setLineCap("round"); doc.setLineJoin("round");
+          const [p0, ...rest] = o.pts;
+          doc.lines(rest.map((p, i) => [p[0] - (i ? rest[i - 1][0] : p0[0]), p[1] - (i ? rest[i - 1][1] : p0[1])]), p0[0], p0[1], [1, 1], "S", false);
+        } else {
+          doc.setFillColor(o.color); const [a, b, c] = o.pts; doc.triangle(a[0], a[1], b[0], b[1], c[0], c[1], "F");
+        }
+        doc.restoreGraphicsState();
+      }
+      else if (o.t === "circle") { doc.setFillColor(o.fill); doc.setDrawColor(o.stroke); doc.setLineWidth(o.lw); doc.circle(o.x, o.y, o.r, "FD"); }
+    }
+  });
+  return doc.output("blob");
+}
+$("pdfBtn").onclick = async () => {
+  if (!PUZ.length) return setStatus(T("Erzeuge zuerst Aufgaben.", "Create puzzles first."), true);
+  if (!window.jspdf) return setStatus(T("Die PDF-Bibliothek konnte nicht geladen werden. Lade die Seite neu.", "The PDF library could not be loaded. Reload the page."), true);
+  await pngReady;
+  SERIE.used = true; const blob = buildPDF(); SERIE.used = false;
+  const filename = (S.title || DEFAULTS.title).replace(/[^\wäöüÄÖÜß -]/g, "").trim().replace(/\s+/g, "-") + ".pdf";
+  if (downloads) {
+    try { await downloads.save({filename, data: blob}); setStatus(T("PDF gespeichert.", "PDF saved.")); remember(); }
+    catch (e) { setStatus(e?.code === "declined" ? T("Speichern abgebrochen.", "Saving cancelled.") : T("Speichern ist in dieser Ansicht nicht möglich.", "Saving is not possible in this view."), e?.code !== "declined"); }
+  } else if (window.claude?.use) {
+    setStatus(T("Speichern ist in dieser Ansicht nicht möglich.", "Saving is not possible in this view."), true);
+  } else {
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = filename;
+    document.body.append(a); a.click(); a.remove(); setStatus(T("PDF gespeichert.", "PDF saved.")); remember();
+  }
+};
+function remember() {
+  if (PUZ.remembered) return;  // dieselben Aufgaben nicht zweimal zählen
+  const have = new Set(SEEN);
+  for (const pz of PUZ) { const k = E.puzKey(pz.p, pz.start, pz.blacks); if (!have.has(k)) { SEEN.push(k); have.add(k); } }
+  PUZ.remembered = true; SERIE.n++; saveSeen(); renderSeen(); savePuz();
+  setStatus(T(`PDF gespeichert (Serie ${SERIE.n - 1}). Diese Aufgaben kommen nicht wieder.`, `PDF saved (series ${SERIE.n - 1}). These puzzles will not come up again.`));
+}
+
+// ---------------- Lösen ----------------
+const play = {idx: 0, pos: 0, mask: 0, hist: [], tips: 0, tipLvl: 0, danger: false, over: false, solved: new Set(), flash: null, sel: false, dead: null, eating: false, anim: null};
+// Alle Züge der weißen Figur, auch auf angegriffene Felder (dort wird sie geschlagen).
+// Den König darf man nie schlagen; andere Figuren nur, wenn Schlagen erlaubt ist.
+function allMoves(pz, st) {
+  return E.targets(pz.p, play.pos, st.alive).filter(t => !st.alive.has(t) || (pz.allowCap && pz.blacks[st.alive.get(t)].p !== "K"))
+    .map(t => ({sq: t, cap: st.alive.has(t) ? st.alive.get(t) : -1}));
+}
+// Ab Tipp-Stufe 1 nur noch die sicheren Züge
+function shownMoves(pz, st) {
+  if (play.over || play.dead || play.eating || !play.sel) return [];
+  return play.tipLvl >= 1 ? E.legalMoves(pz.p, play.pos, pz.blacks, play.mask, pz.allowCap, st) : allMoves(pz, st);
+}
+function cur() { return PUZ[play.idx]; }
+
+function showTab(which) {
+  const prev = which === "prev";
+  $("tabPrev").setAttribute("aria-selected", prev); $("tabPlay").setAttribute("aria-selected", !prev);
+  $("panelPrev").hidden = !prev; $("panelPlay").hidden = prev;
+}
+$("tabPrev").onclick = () => showTab("prev");
+$("tabPlay").onclick = () => showTab("play");
+
+function updateSolvedCount() { $("solvedCount").textContent = `${play.solved.size}/${PUZ.length}`; }
+
+function loadPuzzle(i) {
+  if (!PUZ.length) return;
+  clearInterval(play.anim); play.anim = null; play.showing = false;
+  Object.assign(play, {idx: i, pos: PUZ[i].start, mask: 0, hist: [], tips: 0, tipLvl: 0, over: false, flash: null, hintSq: -1, sel: false, dead: null, eating: false});
+  renderPicker();
+  const pz = cur();
+  $("pTitle").textContent = `${T("Aufgabe", "Puzzle")} ${i + 1} · ${TITEL(pz.p)}`;
+  $("pSub").textContent = `${pz.blacks.length - 1} ${T("schwarze Figuren", "black pieces")} · ` + (pz.allowCap ? T("Schlagen erlaubt", "captures allowed") : T("Schlagen verboten", "no captures"));
+  $("pGoal").textContent = pz.path.length;
+  $("rules").innerHTML = T(`<li>Ziehe ${pz.p === "Q" ? "die weiße" : "den weißen"} ${NAMES[pz.p]} nur auf Felder, die keine schwarze Figur angreift. Sonst wird deine Figur geschlagen!</li>`, `<li>Move the white ${NAMES[pz.p]} only to squares that no black piece attacks. Otherwise it gets captured!</li>`) +
+    (pz.allowCap ? T("<li>Eine schwarze Figur darfst du schlagen, wenn keine andere sie deckt. Den König nie.</li>", "<li>You may capture a black piece if no other piece defends it. Never the king.</li>") : T("<li>Schlagen ist verboten. Schwarze Figuren sind Hindernisse.</li>", "<li>Captures are not allowed. Black pieces are obstacles.</li>")) +
+    `<li>${T("Ziel: dem schwarzen König Schach geben, am besten in", "Goal: give check to the black king, ideally in")} ${pz.path.length} ${zuegen(pz.path.length)}.</li>`;
+  msg(T(`Tippe auf ${DEINEN(pz.p)}, dann siehst du, wohin die Figur ziehen kann.`, `Tap ${DEINEN(pz.p)} to see where it can move.`));
+  renderBoard();
+}
+function renderPicker() {
+  const box = $("picker"); box.innerHTML = "";
+  PUZ.forEach((pz, i) => {
+    const b = document.createElement("button"); b.type = "button";
+    b.setAttribute("aria-pressed", i === play.idx);
+    if (play.solved.has(i)) b.classList.add("done");
+    b.innerHTML = `<img src="${PIECES["w" + pz.p]}" alt="">${i + 1}`;
+    b.setAttribute("aria-label", `${T("Aufgabe", "Puzzle")} ${i + 1}, ${NAMES[pz.p]}`);
+    b.onclick = () => loadPuzzle(i);
+    box.append(b);
+  });
+}
+function msg(t, kind) { const m = $("pMsg"); m.textContent = t; m.className = "msg" + (kind ? " " + kind : ""); }
+
+function renderBoard() {
+  const pz = cur(), st = E.boardState(pz.blacks, play.mask);
+  const moves = shownMoves(pz, st);
+  const moveSet = new Map(moves.map(m => [m.sq, m]));
+  const goalSet = new Set();
+  if (play.tipLvl >= 3 && !play.over && !play.dead) for (let s = 0; s < 64; s++)
+    if (!st.alive.has(s) && !st.attackers.has(s) && s !== play.pos && E.givesCheck(pz.p, s, pz.blacks, play.mask, st)) goalSet.add(s);
+  const ksq = E.kingSq(pz.blacks), last = play.hist.length ? play.hist[play.hist.length - 1].from : -1;
+  const board = $("board"); board.innerHTML = "";
+  for (let r = 7; r >= 0; r--) for (let f = 0; f < 8; f++) {
+    const s = f + 8 * r, el = document.createElement("button");
+    el.type = "button"; el.className = "sq " + ((f + r) % 2 ? "l" : "d"); el.dataset.sq = s;
+    let label = sqName(s);
+    if ((play.danger || play.tipLvl >= 2) && st.attackers.has(s) && !st.alive.has(s)) el.classList.add("danger");
+    if (goalSet.has(s)) el.classList.add("goal");
+    if (s === last || (play.hist.length && s === play.pos)) el.classList.add("last");
+    if (s === play.hintSq) el.classList.add("hint");
+    if (play.flash && play.flash.attackers.includes(s)) el.classList.add("attacker");
+    if (play.flash && play.flash.sq === s) el.classList.add("bad");
+    if (play.over && s === ksq) el.classList.add("check");
+    const eaterHere = play.dead && s === play.dead.from;  // die schlagende Figur steht jetzt auf dem Feld der weißen
+    if (st.alive.has(s) && !eaterHere) { const p = pz.blacks[st.alive.get(s)].p; el.innerHTML = `<img src="${PIECES["b" + p]}" alt="">`; label += T(", schwarz ", ", black ") + NAMES[p]; }
+    if (s === play.pos && play.dead) { el.innerHTML = `<img src="${PIECES["b" + pz.blacks[play.dead.by].p]}" alt="">`; label += T(`, hier wurde ${DEIN(pz.p)} geschlagen`, `, ${DEIN(pz.p)} was captured here`); }
+    else if (s === play.pos) {
+      el.innerHTML = `<img src="${PIECES["w" + pz.p]}" alt="">`; label += ", " + DEIN(pz.p);
+      if (!play.over && !play.eating) el.classList.add("me");
+      if (play.sel && !play.over) el.classList.add("sel");
+    }
+    if (moveSet.has(s)) { el.classList.add("move"); if (moveSet.get(s).cap >= 0) el.classList.add("cap"); label += T(", Zug möglich", ", move possible"); }
+    if (r === 0) el.insertAdjacentHTML("beforeend", `<span class="co f">${FILES[f]}</span>`);
+    if (f === 0) el.insertAdjacentHTML("beforeend", `<span class="co r">${r + 1}</span>`);
+    el.setAttribute("aria-label", label);
+    board.append(el);
+  }
+  $("pMoves").textContent = play.hist.length;
+  $("pTips").textContent = play.tips;
+  $("pList").innerHTML = play.hist.map((h, i) => `<span><em>${i + 1}.</em>${h.cap >= 0 ? "x" : ""}${sqName(h.to)}</span>`).join("");
+  const dots = document.querySelectorAll(".tiplvl i");
+  dots.forEach((d, i) => d.classList.toggle("on", i < play.tipLvl));
+  $("tipText").textContent = T(["Tipp: Sichere Züge", "Tipp: Gefahrenfelder", "Tipp: Zielfelder", "Tipp: Nächster Zug", "Tipp: Nächster Zug"], ["Hint: safe moves", "Hint: danger squares", "Hint: goal squares", "Hint: next move", "Hint: next move"])[play.tipLvl];
+  $("dangerBtn").setAttribute("aria-pressed", play.danger);
+  $("undoBtn").disabled = !play.hist.length;
+  const win = $("win");
+  win.classList.toggle("lost", !!play.dead);
+  if (play.dead) {
+    win.hidden = false;
+    win.innerHTML = `<img src="${PIECES["b" + pz.blacks[play.dead.by].p]}" alt="" width="44" height="44"><div style="flex:1"><strong>${T("Aufgegessen!", "Captured!")}</strong><div class="sub">${describe(play.dead.by)} ${T(`hat ${DEINEN(pz.p)} geschlagen`, `captured ${DEINEN(pz.p)}`)}.</div></div>` +
+      `<button class="btn primary" id="retryBtn" type="button">${T("Nochmal versuchen", "Try again")}</button>`;
+    $("retryBtn").onclick = () => $("undoBtn").onclick();
+  } else if (play.over) {
+    const n = play.hist.length, goal = pz.path.length, opt = n <= goal;
+    win.hidden = false;
+    win.innerHTML = `<img src="${PIECES["w" + pz.p]}" alt="" width="44" height="44"><div style="flex:1"><strong>${opt ? T("Schach! Perfekt gelöst.", "Check! Perfectly solved.") : T("Schach! Geschafft.", "Check! You did it.")}</strong><div class="sub">${n} ${zuege(n)}${opt ? T(" – das ist der kürzeste Weg", ", that is the shortest path") : T(`, der kürzeste Weg hat ${goal}`, `, the shortest path has ${goal}`)}${play.tips ? ` · ${play.tips} ${T("Tipp", "hint")}${play.tips > 1 ? "s" : ""}` : ""}</div></div>` +
+      (play.idx < PUZ.length - 1 ? `<button class="btn primary" id="nextBtn" type="button">${T("Nächste", "Next")}</button>` : "");
+    const nb = $("nextBtn"); if (nb) nb.onclick = () => loadPuzzle(play.idx + 1);
+  } else win.hidden = true;
+}
+
+function describe(i) {
+  const b = cur().blacks[i];
+  return `${TITEL(b.p)} ${T("auf", "on")} ${sqName(b.sq)}`;
+}
+$("board").onclick = e => {
+  const el = e.target.closest(".sq"); if (!el || play.over || play.dead || play.eating || play.anim) return;
+  const s = +el.dataset.sq, pz = cur(), st = E.boardState(pz.blacks, play.mask);
+  play.flash = null;
+  if (s === play.pos) return;   // Antippen der eigenen Figur läuft über die Pointer-Ereignisse unten
+  const mv = shownMoves(pz, st).find(m => m.sq === s);
+  play.sel = false;
+  if (mv) return doMove(mv);
+  renderBoard();
+};
+// Drag & Drop: Figur greifen zeigt die Züge; loslassen auf einem Punkt zieht.
+// Nur antippen ohne Bewegen schaltet die Punkte an/aus wie bisher.
+let drag = null;
+function sqAt(x, y) {
+  const r = $("board").getBoundingClientRect();
+  const f = Math.floor((x - r.left) / r.width * 8), rk = 7 - Math.floor((y - r.top) / r.height * 8);
+  return f >= 0 && f < 8 && rk >= 0 && rk < 8 ? f + 8 * rk : -1;
+}
+$("board").addEventListener("pointerdown", e => {
+  if (e.button > 0 || !PUZ.length || play.over || play.dead || play.eating || play.anim) return;
+  const el = e.target.closest(".sq"); if (!el || +el.dataset.sq !== play.pos) return;
+  e.preventDefault();
+  drag = {id: e.pointerId, x: e.clientX, y: e.clientY, wasSel: play.sel, moved: false, img: null, over: -1};
+  play.sel = true; play.flash = null; renderBoard();
+  $("board").setPointerCapture(e.pointerId);
+});
+$("board").addEventListener("pointermove", e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
+  const board = $("board"), wrap = board.parentElement, sz = board.clientWidth / 8, wr = wrap.getBoundingClientRect();
+  if (!drag.moved) {
+    drag.moved = true;
+    const img = document.createElement("img");
+    img.className = "drag"; img.src = PIECES["w" + cur().p]; img.alt = "";
+    Object.assign(img.style, {width: sz + "px", height: sz + "px"});
+    wrap.append(img); drag.img = img;
+    const own = board.querySelector(`[data-sq="${play.pos}"] img`); if (own) own.style.opacity = ".25";
+  }
+  drag.img.style.left = (e.clientX - wr.left - sz / 2) + "px";
+  drag.img.style.top = (e.clientY - wr.top - sz / 2) + "px";
+  const s = sqAt(e.clientX, e.clientY);
+  if (s !== drag.over) {
+    board.querySelector(".sq.over")?.classList.remove("over");
+    drag.over = s;
+    if (s >= 0 && s !== play.pos) board.querySelector(`[data-sq="${s}"]`)?.classList.add("over");
+  }
+});
+function endDrag(e, cancel) {
+  if (!drag || e.pointerId !== drag.id) return;
+  const d = drag; drag = null;
+  d.img?.remove();
+  if (!d.moved) { if (d.wasSel) play.sel = false; return renderBoard(); }   // nur angetippt
+  const s = cancel ? -1 : sqAt(e.clientX, e.clientY), pz = cur();
+  const mv = s >= 0 && shownMoves(pz, E.boardState(pz.blacks, play.mask)).find(m => m.sq === s);
+  if (mv) return doMove(mv);
+  renderBoard();   // zurück auf das Startfeld, Punkte bleiben sichtbar
+}
+$("board").addEventListener("pointerup", e => endDrag(e, false));
+$("board").addEventListener("pointercancel", e => endDrag(e, true));
+
+function doMove(mv) {
+  const pz = cur();
+  play.hist.push({from: play.pos, to: mv.sq, cap: mv.cap, mask: play.mask});
+  play.pos = mv.sq; if (mv.cap >= 0) play.mask |= 1 << mv.cap;
+  play.sel = false; play.hintSq = -1; if (play.tipLvl > 3) play.tipLvl = 3;
+  const st = E.boardState(pz.blacks, play.mask);
+  const att = st.attackers.get(play.pos);
+  if (att && att.length) return eat(att);
+  if (E.givesCheck(pz.p, play.pos, pz.blacks, play.mask, st)) {
+    play.over = true;
+    if (!play.showing && !play.solved.has(play.idx)) { play.solved.add(play.idx); updateSolvedCount(); renderPicker(); savePuz(); }
+    msg(T("Der König steht im Schach!", "The king is in check!"), "good");
+  } else {
+    const r = E.solve(pz.p, play.pos, pz.blacks, pz.allowCap, play.mask, false);
+    if (!r) msg(T("Von hier gibt es keinen Weg mehr zum Schach. Nimm einen Zug zurück.", "There is no way to give check from here. Take back a move."), "bad");
+    else msg(mv.cap >= 0 ? `${T("Geschlagen", "Captured")}: ${describe(mv.cap)}.` : `${TITEL(pz.p)} ${T("nach", "to")} ${sqName(mv.sq)}.`);
+  }
+  renderBoard();
+}
+// Die weiße Figur steht auf einem angegriffenen Feld: eine schwarze Figur gleitet hin und schlägt sie.
+function eat(att) {
+  const pz = cur(), by = att[0], from = pz.blacks[by].sq, to = play.pos;
+  play.eating = true;
+  msg(T(`Achtung, ${sqName(to)} wird angegriffen …`, `Careful, ${sqName(to)} is under attack …`), "bad");
+  renderBoard();
+  const board = $("board"), sz = board.clientWidth / 8;
+  const xy = q => [board.offsetLeft + (q & 7) * sz, board.offsetTop + (7 - (q >> 3)) * sz];
+  const [x0, y0] = xy(from), [x1, y1] = xy(to);
+  const img = document.createElement("img");
+  img.className = "eater"; img.src = PIECES["b" + pz.blacks[by].p]; img.alt = "";
+  Object.assign(img.style, {left: x0 + "px", top: y0 + "px", width: sz + "px", height: sz + "px"});
+  const hide = board.querySelector(`[data-sq="${from}"] img`); if (hide) hide.style.visibility = "hidden";
+  board.parentElement.append(img);
+  const done = () => {
+    if (!play.eating) return;
+    img.remove(); play.eating = false;
+    play.dead = {by, from};
+    play.flash = {sq: -1, attackers: att.slice(1).map(i => pz.blacks[i].sq)};
+    msg(T(`Aufgegessen! ${sqName(to)} war nicht sicher, angegriffen von: ${att.map(describe).join(", ")}.`, `Captured! ${sqName(to)} was not safe, attacked by: ${att.map(describe).join(", ")}.`), "bad");
+    renderBoard();
+  };
+  setTimeout(() => { img.style.transform = `translate(${x1 - x0}px, ${y1 - y0}px)`; }, 380);
+  img.addEventListener("transitionend", done);
+  setTimeout(done, 1300);  // falls keine Animation läuft
+}
+$("undoBtn").onclick = () => {
+  if (play.eating) return;
+  const h = play.hist.pop(); if (!h) return;
+  const wasDead = !!play.dead;
+  play.pos = h.from; play.mask = h.mask; play.over = false; play.flash = null; play.hintSq = -1; play.dead = null; play.sel = wasDead;
+  msg(wasDead ? T("Nochmal! Such dir ein Feld, das keine schwarze Figur angreift.", "Try again! Find a square that no black piece attacks.") : T("Zug zurückgenommen.", "Move taken back.")); renderBoard();
+};
+$("resetBtn").onclick = () => loadPuzzle(play.idx);
+$("dangerBtn").onclick = () => { play.danger = !play.danger; renderBoard(); };
+$("tipBtn").onclick = () => {
+  if (play.over || play.dead || play.eating || !PUZ.length) return;
+  const pz = cur();
+  play.tips++;
+  if (play.tipLvl < 4) play.tipLvl++;
+  if (play.tipLvl === 1) { play.sel = true; msg(T(`Die Punkte zeigen jetzt nur noch Züge, bei denen ${DEIN(pz.p)} sicher ist.`, `The dots now show only moves where ${DEIN(pz.p)} is safe.`)); }
+  else if (play.tipLvl === 2) msg(T("Rot sind alle Felder, die Schwarz angreift. Dort darfst du nicht hin.", "Red squares are attacked by Black. You must not go there."));
+  else if (play.tipLvl === 3) msg(T("Grün sind die Felder, von denen aus du Schach geben kannst. Finde einen sicheren Weg dorthin.", "From the green squares you can give check. Find a safe way there."));
+  else {
+    const r = E.solve(pz.p, play.pos, pz.blacks, pz.allowCap, play.mask, false);
+    if (r) { play.hintSq = r.path[0].sq; msg(`${T("Ziehe nach", "Move to")} ${sqName(r.path[0].sq)}` + (r.path[0].cap >= 0 ? T(" und schlage dort.", " and capture there.") : ".") + " " + T(`Danach fehlen noch ${r.path.length - 1} ${zuege(r.path.length - 1)}.`, `After that, ${r.path.length - 1} ${zuege(r.path.length - 1)} to go.`)); }
+    else msg(T("Von hier gibt es keinen Weg mehr. Nimm einen Zug zurück.", "There is no way from here. Take back a move."), "bad");
+  }
+  renderBoard();
+};
+$("solBtn").onclick = () => {
+  if (!PUZ.length) return;
+  const i = play.idx; loadPuzzle(i);
+  const pz = cur(); let k = 0;
+  play.tips += 4; play.showing = true; msg(T("So geht der kürzeste Weg:", "This is the shortest path:"));
+  play.anim = setInterval(() => {
+    if (k >= pz.path.length) { clearInterval(play.anim); play.anim = null; play.showing = false; return; }
+    doMove(pz.path[k++]);
+  }, 650);
+};
+
+// ---------------- Start ----------------
+renderGroups(); renderOptions(); renderSeen(); renderPreview();
+if (loadSavedPuz()) {
+  setStatus(T(`${PUZ.length} Aufgaben vom letzten Mal geladen. Für neue tippe auf „Aufgaben erzeugen“.`, `Loaded ${PUZ.length} puzzles from last time. For new ones tap “Create puzzles”.`));
+  updateSolvedCount(); renderPreview(); loadPuzzle(0);
+} else generateAll();
+</script>
+</body></html>

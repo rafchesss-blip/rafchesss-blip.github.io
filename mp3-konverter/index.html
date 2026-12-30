@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MP3-Konverter</title>
+<meta name="title-de" content="MP3-Konverter: Musik in MP3 umwandeln"><meta name="title-en" content="MP3 Converter: turn music into MP3">
+<link rel="stylesheet" href="../seite/seite.css">
+</head>
+<body>
+<header><a href="../#projekt/mp3-konverter"><span lang="de">← Projekte</span><span lang="en">← Projects</span></a>
+<button data-l="de" aria-pressed="true">DE</button><button data-l="en" aria-pressed="false">EN</button></header>
+<main>
+<h1><span lang="de">MP3-Konverter</span><span lang="en">MP3 Converter</span></h1>
+<p class="lead" lang="de">Ein Programm für den Computer, das Musik und den Ton von Videos in MP3 umwandelt.</p>
+<p class="lead" lang="en">A desktop program that converts music, and the sound of videos, to MP3.</p>
+<div class="bilder">
+<figure lang="de"><a href="start-de.jpg"><img src="start-de.jpg" width="1200" height="675" alt="Die Startseite"></a><figcaption>Die Startseite</figcaption></figure>
+<figure lang="en"><a href="start-en.jpg"><img src="start-en.jpg" width="1200" height="675" alt="The start page"></a><figcaption>The start page</figcaption></figure>
+<figure lang="de"><a href="auswahl-de.jpg"><img src="auswahl-de.jpg" width="1200" height="675" alt="Sieben Lieder sind ausgewählt"></a><figcaption>Sieben Lieder sind ausgewählt</figcaption></figure>
+<figure lang="en"><a href="auswahl-en.jpg"><img src="auswahl-en.jpg" width="1200" height="675" alt="Seven songs are selected"></a><figcaption>Seven songs are selected</figcaption></figure>
+<figure lang="de"><a href="fertig-de.jpg"><img src="fertig-de.jpg" width="1200" height="675" alt="Sechs sind fertig, eine kaputte Datei wird gemeldet"></a><figcaption>Sechs sind fertig, eine kaputte Datei wird gemeldet</figcaption></figure>
+<figure lang="en"><a href="fertig-en.jpg"><img src="fertig-en.jpg" width="1200" height="675" alt="Six are done, one damaged file is reported"></a><figcaption>Six are done, one damaged file is reported</figcaption></figure>
+</div>
+<h2><span lang="de">So benutzt du es</span><span lang="en">How to use it</span></h2>
+<ol lang="de">
+<li>Klicke auf „Lieder auswählen“ oder „Ganzen Ordner auswählen“. Du kannst Dateien auch ins Fenster ziehen oder mit <kbd>Strg</kbd>+<kbd>V</kbd> einfügen.</li>
+<li>Klicke auf „In MP3 verwandeln“.</li>
+<li>Die fertigen Dateien liegen in deinem Musikordner unter „Fertige MP3s“. Von dort kannst du sie an einen anderen Ort kopieren oder aus dem Fenster ziehen.</li>
+</ol>
+<ol lang="en">
+<li>Click “Choose songs” or “Choose a whole folder”. You can also drag files into the window or paste them with <kbd>Ctrl</kbd>+<kbd>V</kbd>.</li>
+<li>Click “Turn into MP3”.</li>
+<li>The finished files are in your music folder under “Finished MP3s”. You can save copies somewhere else or drag them out of the window.</li>
+</ol>
+<p lang="de">Oben rechts auf der Startseite stehen Deutsch, English und Русский. Beim ersten Start nimmt das Programm die Sprache deines Systems, sonst Englisch. Nach einem Wechsel startet es kurz neu und merkt sich die Wahl.</p>
+<p lang="en">At the top right of the start page you find Deutsch, English and Русский. On the first start the program uses the language of your system, otherwise English. After a change it restarts briefly and remembers your choice.</p>
+<p lang="de">Es geht auch ohne Fenster, im Terminal: <code>./start.sh -b 320 -z Zielordner Lied.flac</code></p>
+<p lang="en">It also works without a window, in a terminal: <code>./start.sh -b 320 -z target-folder song.flac</code></p>
+<h2><span lang="de">Wie es funktioniert</span><span lang="en">How it works</span></h2>
+<p lang="de">Das Umwandeln übernimmt ffmpeg. Das Programm sucht in den gewählten Ordnern und ihren Unterordnern nach passenden Dateien und wandelt sie nacheinander um. Der Standard sind 192 kbit/s, im Terminal gehen auch 128, 256 und 320.</p>
+<p lang="en">The conversion is done by ffmpeg. The program looks for suitable files in the chosen folders and their subfolders and converts them one after another. The default is 192 kbit/s; in the terminal you can also use 128, 256 and 320.</p>
+<p lang="de">Titel, Interpret und andere Angaben werden mitgenommen, bei Audiodateien nach Möglichkeit auch das Coverbild. Jede MP3 entsteht zuerst als Zwischendatei und bekommt ihren Namen erst, wenn sie fertig ist. So bleibt nie eine halbe MP3 liegen.</p>
+<p lang="en">Title, artist and other tags are carried over, and for audio files the cover picture too where possible. Each MP3 is first written to a temporary file and only gets its name when it is finished, so no half-written MP3 is left behind.</p>
+<p lang="de">Das Fenster ist mit Python und Qt (PySide6) gebaut. Zauberer, Kessel und Noten sind im Programm gezeichnet, nicht als Bilder gespeichert.</p>
+<p lang="en">The window is built with Python and Qt (PySide6). The wizard, the cauldron and the notes are drawn by the program, not stored as pictures.</p>
+<h2><span lang="de">Voraussetzungen</span><span lang="en">Requirements</span></h2>
+<p lang="de">Linux mit Python 3. Beim ersten Start lädt das Startskript ffmpeg und Qt in einen eigenen Unterordner, dafür brauchst du einmal Internet. Für Windows gibt es ein Bauskript, das ein Paket mit allem Nötigen erstellt.</p>
+<p lang="en">Linux with Python 3. On the first start the start script downloads ffmpeg and Qt into its own subfolder, so you need the internet once. For Windows there is a build script that creates a package with everything needed.</p>
+<p lang="de"><span class="hinweis" style="display:block">Es gibt noch keinen öffentlichen Download.</span></p>
+<p lang="en"><span class="hinweis" style="display:block">There is no public download yet.</span></p>
+<h2><span lang="de">Datenschutz und Grenzen</span><span lang="en">Privacy and limits</span></h2>
+<ul lang="de">
+<li>Alles läuft auf deinem Computer. Es wird nichts hochgeladen.</li>
+<li>Die Originaldateien werden nicht verändert, vorhandene MP3s nicht überschrieben.</li>
+<li>Dateien, die schon MP3 sind, werden nicht noch einmal umgewandelt.</li>
+<li>MP3 ist verlustbehaftet: Besser als das Original klingt es nicht. Kopiergeschützte Dateien gehen nicht.</li>
+</ul>
+<ul lang="en">
+<li>Everything runs on your computer. Nothing is uploaded.</li>
+<li>Original files are not changed and existing MP3s are not overwritten.</li>
+<li>Files that are already MP3 are not converted again.</li>
+<li>MP3 is a lossy format: it will not sound better than the original. Copy-protected files do not work.</li>
+</ul>
+</main>
+<script src="../seite/seite.js"></script>
+</body>
+</html>

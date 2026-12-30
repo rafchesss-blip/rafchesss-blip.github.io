@@ -1,5 +1,6 @@
+import { LOKAL } from './sprache.js';
 export const $ = s => document.querySelector(s);
-export const nf = n => Math.round(n).toLocaleString('de-DE');
+export const nf = n => Math.round(n).toLocaleString(LOKAL);
 export const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const P = {
   plus: '<path d="M12 5v14M5 12h14"/>',

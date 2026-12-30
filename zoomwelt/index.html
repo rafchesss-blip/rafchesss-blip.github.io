@@ -187,6 +187,15 @@ input,textarea,select{font:inherit;color:inherit}
 .type.on{border-color:var(--accent);background:var(--accent-soft)}
 .dlg .row{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
 #busy{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(10,12,18,.35);color:#fff;font-weight:700}
+/* Handy hochkant: obere Leiste in zwei Reihen, sonst liegen Rückgängig und Menü außerhalb */
+@media (max-width:720px){
+  #top{flex-wrap:wrap;gap:6px}
+  #top .ib{width:40px;height:40px}
+  #top .readout{min-width:76px;padding:0 4px}
+  #top>.bar:first-child{flex:1 1 70px;min-width:0;max-width:max-content}
+  #top>.bar:last-child{margin-left:auto}
+  #morePop,#autoPop,#views,#layers,#toast{top:calc(env(safe-area-inset-top,0px) + 126px)}
+}
 </style>
 </head>
 <body>
@@ -209,6 +218,7 @@ input,textarea,select{font:inherit;color:inherit}
   <div class="note"><span class="ver" id="verLbl"></span><span id="storeNote">Alles wird auf diesem Gerät im Browser gespeichert.</span>
     <button class="btn ghost" id="backupAll">Sicherung herunterladen</button>
     <button class="btn ghost" id="restoreBtn">Sicherung laden</button>
+    <button class="btn ghost" id="langBtn"></button>
     <input type="file" id="restoreIn" accept=".json,application/json" hidden>
   </div>
 </section>
@@ -392,8 +402,82 @@ input,textarea,select{font:inherit;color:inherit}
    1.7.4 Flüssiges Zoomen auch bei aufwendigen Bildern (während der Bewegung Schnappschuss, danach scharf)
    1.7.5 Große Formen bei starker Vergrößerung zugeschnitten; Messung startet bei starkem Ruckeln automatisch
    1.7.6 Radierer, Filzstift, Textmarker und Neon bei starker Vergrößerung schnell (Safari); echte Zeichendauer wird gemessen
-   1.7.7 Füllungen und andere Objekte verschwinden nicht mehr bei extremer Vergrößerung (über 4 Mio.×) */
-const VERSION = '1.7.7';
+   1.7.7 Füllungen und andere Objekte verschwinden nicht mehr bei extremer Vergrößerung (über 4 Mio.×)
+   1.8.0 Auch auf Englisch, umschaltbar auf der Startseite; obere Leiste passt auf schmale Bildschirme */
+const VERSION = '1.8.0';
+const SPRACHE = sprachwahl();
+const T = (de, en) => SPRACHE === 'de' ? de : en;
+/* Deutsch oder Englisch: eigene Wahl, sonst die Wahl auf den Projektseiten, sonst die Systemsprache. Umschalten lädt neu.
+   Texte im Programm stehen als T('deutsch', 'english') an Ort und Stelle, die festen Texte im HTML übersetzt EN. */
+function sprachwahl() { let s; try { s = localStorage.getItem('zw.sprache') || localStorage.getItem('seite-sprache'); } catch (e) {} return (s || navigator.language || 'de').startsWith('de') ? 'de' : 'en'; }
+const EN = {
+  "Zum Aktualisieren ziehen": "Pull to update",
+  "Leinwände, in die du unendlich hinein- oder hinauszoomen kannst. Mit zwei Fingern zoomen und verschieben, mit Stift oder Finger zeichnen.": "Canvases you can zoom into or out of forever. Zoom and move with two fingers, draw with a pen or a finger.",
+  "Neue Leinwand": "New canvas",
+  "Jetzt aktualisieren": "Update now",
+  "Alles wird auf diesem Gerät im Browser gespeichert.": "Everything is stored in the browser on this device.",
+  "Sicherung herunterladen": "Download backup",
+  "Sicherung laden": "Load backup",
+  "Zur Übersicht": "Back to overview",
+  "Herauszoomen": "Zoom out",
+  "Unendlich": "Infinite",
+  "Hineinzoomen": "Zoom in",
+  "Zoomfahrt": "Auto zoom",
+  "Rückgängig": "Undo",
+  "Wiederholen": "Redo",
+  "Ebenen": "Layers",
+  "Ansichten": "Views",
+  "Mehr": "More",
+  "Farbe": "Colour",
+  "Größe": "Size",
+  "Deckkraft": "Opacity",
+  "Eigene Farbe": "Custom colour",
+  "Farbcode": "Colour code",
+  "Farbe von der Leinwand aufnehmen": "Pick a colour from the canvas",
+  "Hinaus": "Out",
+  "Stopp": "Stop",
+  "Hinein": "In",
+  "Tempo": "Speed",
+  "Hintergrund": "Background",
+  "Raster": "Grid",
+  "Punkte": "Dots",
+  "Linien": "Lines",
+  "Aus": "Off",
+  "Einstellungen": "Settings",
+  "Nur mit Stift zeichnen": "Draw with pen only",
+  "Finger verschieben und zoomen nur": "Fingers only move and zoom",
+  "Zuletzt gezeichnet": "Recently drawn",
+  "Favoriten": "Favourites",
+  "Startpunkt": "Starting point",
+  "Text bearbeiten": "Edit text",
+  "Löschen": "Delete",
+  "Duplizieren": "Duplicate",
+  "Nach vorne": "Bring to front",
+  "Nach hinten": "Send to back",
+  "Aktuelle Farbe anwenden": "Apply current colour",
+  "Auf die aktive Ebene verschieben": "Move to the active layer",
+  "Fertig": "Done",
+  "Abbrechen": "Cancel",
+  "Tippe auf die Leinwand, um eine Farbe aufzunehmen": "Tap the canvas to pick a colour",
+  "Name": "Name",
+  "Ohne Grenzen hinein- und hinauszoomen.": "Zoom in and out without limits.",
+  "Abtauchen": "Dive in",
+  "Start ganz außen. Nur hinein geht es unendlich weiter.": "Start at the outside. Only inwards is endless.",
+  "Auftauchen": "Rise up",
+  "Start ganz innen. Nur hinaus geht es unendlich weiter.": "Start at the inside. Only outwards is endless.",
+  "Erstellen": "Create",
+  "Bild sichern": "Save image",
+  "Falls der Download nicht startet: Bild lange gedrückt halten und „Bild speichern“ wählen.": "If the download does not start: press and hold the image and choose “Save image”.",
+  "Exportiertes Bild": "Exported image",
+  "Schließen": "Close",
+  "Lädt …": "Loading …"
+};
+document.documentElement.lang = SPRACHE;
+if (SPRACHE === 'en') {
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (w.nextNode()) { const t = w.currentNode, k = t.data.trim(); if (EN[k]) t.data = t.data.replace(k, EN[k]); }
+  for (const el of document.querySelectorAll('[title],[aria-label],[alt]')) for (const a of ['title', 'aria-label', 'alt']) if (EN[el.getAttribute(a)]) el.setAttribute(a, EN[el.getAttribute(a)]);
+}
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const P2 = x => Math.pow(2, x);
@@ -447,15 +531,15 @@ const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]
 
 const FONTS = { sans: "'Figtree',system-ui,sans-serif", hand: "'Caveat',cursive", mono: "'JetBrains Mono',monospace", display: "'Unbounded',sans-serif" };
 const BGS = {
-  paper: { n: 'Papier', c: '#f7f5ef', g: '#b9b2a2' },
-  white: { n: 'Weiß', c: '#ffffff', g: '#c3cad3' },
-  night: { n: 'Nacht', c: '#151a24', g: '#46526a' },
-  board: { n: 'Tafel', c: '#1f3a32', g: '#4b7465' },
-  blue: { n: 'Blaupause', c: '#173a63', g: '#4c7cb3' },
+  paper: { n: T('Papier', 'Paper'), c: '#f7f5ef', g: '#b9b2a2' },
+  white: { n: T('Weiß', 'White'), c: '#ffffff', g: '#c3cad3' },
+  night: { n: T('Nacht', 'Night'), c: '#151a24', g: '#46526a' },
+  board: { n: T('Tafel', 'Chalkboard'), c: '#1f3a32', g: '#4b7465' },
+  blue: { n: T('Blaupause', 'Blueprint'), c: '#173a63', g: '#4c7cb3' },
   sand: { n: 'Sand', c: '#e9dcc3', g: '#b8a582' }
 };
 const PALETTE = ['#1d2433', '#ffffff', '#8a8f98', '#e5484d', '#f76b15', '#ffc53d', '#46a758', '#12a594', '#0090ff', '#3e63dd', '#8e4ec6', '#d6409f', '#a18072', '#7c2d12', '#0b5d3b', '#000000'];
-const MODES = { inf: 'Unendlich', in: 'Abtauchen', out: 'Auftauchen' };
+const MODES = { inf: T('Unendlich', 'Infinite'), in: T('Abtauchen', 'Dive in'), out: T('Auftauchen', 'Rise up') };
 
 /* ---------------- Zustand ---------------- */
 const S = {
@@ -819,23 +903,23 @@ function texFill(c, it, kind, o, alpha, under, k) {
   texPaint(c, p, kind, it.col, alpha, k);
 }
 const BR = {
-  pen: { n: 'Füller', pad: 1, draw(c, it) { pfFill(c, it, { size: it.w * 1.15, thinning: .62, end: { taper: it.w * 2 } }); } },
+  pen: { n: T('Füller', 'Fountain pen'), pad: 1, draw(c, it) { pfFill(c, it, { size: it.w * 1.15, thinning: .62, end: { taper: it.w * 2 } }); } },
   fine: { n: 'Fineliner', pad: 1, draw(c, it) { pfFill(c, it, { size: it.w, thinning: .04 }); } },
-  ball: { n: 'Kuli', pad: 1, draw(c, it) { c.globalAlpha *= .92; pfFill(c, it, { size: it.w * .55, thinning: .25, smoothing: .6 }); } },
-  pencil: { n: 'Bleistift', pad: 1, draw(c, it, k) { texFill(c, it, 'pencil', { size: it.w * .6, thinning: .45, smoothing: .55 }, .9, .22, k); } },
-  charcoal: { n: 'Kohle', pad: 1.2, draw(c, it, k) { texFill(c, it, 'charcoal', { size: it.w * 1.7, thinning: .35, start: { taper: it.w * 2 }, end: { taper: it.w * 3 } }, .85, .3, k); } },
-  crayon: { n: 'Wachsmalstift', pad: 1.2, draw(c, it, k) { texFill(c, it, 'crayon', { size: it.w * 1.4, thinning: .08 }, .95, .12, k); } },
-  brush: { n: 'Pinsel', pad: 1.2, draw(c, it) { pfFill(c, it, { size: it.w * 1.7, thinning: .8, smoothing: .6, start: { taper: it.w * 3 }, end: { taper: it.w * 6 } }); } },
-  water: { n: 'Aquarell', pad: 1.6, draw(c, it, k) {
+  ball: { n: T('Kuli', 'Ballpoint'), pad: 1, draw(c, it) { c.globalAlpha *= .92; pfFill(c, it, { size: it.w * .55, thinning: .25, smoothing: .6 }); } },
+  pencil: { n: T('Bleistift', 'Pencil'), pad: 1, draw(c, it, k) { texFill(c, it, 'pencil', { size: it.w * .6, thinning: .45, smoothing: .55 }, .9, .22, k); } },
+  charcoal: { n: T('Kohle', 'Charcoal'), pad: 1.2, draw(c, it, k) { texFill(c, it, 'charcoal', { size: it.w * 1.7, thinning: .35, start: { taper: it.w * 2 }, end: { taper: it.w * 3 } }, .85, .3, k); } },
+  crayon: { n: T('Wachsmalstift', 'Crayon'), pad: 1.2, draw(c, it, k) { texFill(c, it, 'crayon', { size: it.w * 1.4, thinning: .08 }, .95, .12, k); } },
+  brush: { n: T('Pinsel', 'Brush'), pad: 1.2, draw(c, it) { pfFill(c, it, { size: it.w * 1.7, thinning: .8, smoothing: .6, start: { taper: it.w * 3 }, end: { taper: it.w * 6 } }); } },
+  water: { n: T('Aquarell', 'Watercolour'), pad: 1.6, draw(c, it, k) {
     const p = geo(it, 'pf', () => pfPath(it, { size: it.w * 2.4, thinning: .25, smoothing: .7 }));
     const base = c.globalAlpha; c.fillStyle = c.strokeStyle = it.col;
     const o = it.w * .12;
     for (const [dx, dy, a] of [[0, 0, .22], [o, -o * .6, .13], [-o * .7, o, .13]]) { c.globalAlpha = base * a; c.save(); c.translate(dx * PS, dy * PS); c.fill(p); c.restore(); }
     c.globalAlpha = base; texPaint(c, p, 'charcoal', it.col, .18, k);
   } },
-  marker: { n: 'Filzstift', pad: 1.2, draw(c, it) { c.globalAlpha *= 0.92; lineStroke(c, it, it.w * 1.8); } },
-  hl: { n: 'Textmarker', pad: 1.8, draw(c, it) { c.globalAlpha *= 0.38; c.globalCompositeOperation = 'multiply'; lineStroke(c, it, it.w * 3, 'butt'); } },
-  calli: { n: 'Kalligrafie', pad: 1, draw(c, it) {
+  marker: { n: T('Filzstift', 'Felt tip'), pad: 1.2, draw(c, it) { c.globalAlpha *= 0.92; lineStroke(c, it, it.w * 1.8); } },
+  hl: { n: T('Textmarker', 'Highlighter'), pad: 1.8, draw(c, it) { c.globalAlpha *= 0.38; c.globalCompositeOperation = 'multiply'; lineStroke(c, it, it.w * 3, 'butt'); } },
+  calli: { n: T('Kalligrafie', 'Calligraphy'), pad: 1, draw(c, it) {
     c.fillStyle = it.col;
     c.fill(geo(it, 'o', () => {
       const q = new Path2D(), pts = it.pts, n = pts.length / 3, ax = Math.cos(-0.75), ay = Math.sin(-0.75);
@@ -871,7 +955,7 @@ const BR = {
     if (CR) { c.fillStyle = '#ffffff'; c.fill(widePath(it, it.w * 0.35)); }
     else { c.lineWidth = it.w * 0.35; c.strokeStyle = '#ffffff'; c.stroke(geo(it, 'sp', () => smoothPath(it.pts, it.w * 3))); }
   } },
-  rainbow: { n: 'Regenbogen', pad: 1, draw(c, it) {
+  rainbow: { n: T('Regenbogen', 'Rainbow'), pad: 1, draw(c, it) {
     const pts = it.pts, n = pts.length / 3;
     c.lineWidth = it.w * PS; c.lineCap = 'round'; c.lineJoin = 'round';
     if (n === 1) { c.fillStyle = `hsl(${it.h0 || 0},90%,55%)`; c.beginPath(); c.arc((pts[0] - OX) * PS, (pts[1] - OY) * PS, it.w / 2 * PS, 0, 7); c.fill(); return; }
@@ -886,21 +970,21 @@ const BR = {
     });
     for (const [col, q] of segs) { c.strokeStyle = col; c.stroke(q); }
   } },
-  erase: { n: 'Radierer', pad: 1, hidden: true, draw(c, it) { c.globalCompositeOperation = 'destination-out'; c.globalAlpha = 1; lineStroke(c, it, it.w); } }
+  erase: { n: T('Radierer', 'Eraser'), pad: 1, hidden: true, draw(c, it) { c.globalCompositeOperation = 'destination-out'; c.globalAlpha = 1; lineStroke(c, it, it.w); } }
 };
 const BRUSH_ORDER = ['pen', 'fine', 'ball', 'pencil', 'charcoal', 'crayon', 'brush', 'water', 'marker', 'hl', 'calli', 'spray', 'neon', 'rainbow'];
 
 /* ---------------- Formen ---------------- */
 const SHAPES = {
-  line: { n: 'Linie', ic: '<path d="M4 20L20 4"/>' },
-  arrow: { n: 'Pfeil', ic: '<path d="M4 20L20 4M11 4h9v9"/>' },
-  rect: { n: 'Rechteck', ic: '<rect x="3" y="5" width="18" height="14" rx="1"/>' },
+  line: { n: T('Linie', 'Line'), ic: '<path d="M4 20L20 4"/>' },
+  arrow: { n: T('Pfeil', 'Arrow'), ic: '<path d="M4 20L20 4M11 4h9v9"/>' },
+  rect: { n: T('Rechteck', 'Rectangle'), ic: '<rect x="3" y="5" width="18" height="14" rx="1"/>' },
   ellipse: { n: 'Ellipse', ic: '<ellipse cx="12" cy="12" rx="9" ry="7"/>' },
-  tri: { n: 'Dreieck', ic: '<path d="M12 4l9 16H3z"/>' },
-  diamond: { n: 'Raute', ic: '<path d="M12 3l9 9-9 9-9-9z"/>' },
-  star: { n: 'Stern', ic: ICON.star },
-  hex: { n: 'Sechseck', ic: '<path d="M7 3.5h10l5 8.5-5 8.5H7L2 12z"/>' },
-  heart: { n: 'Herz', ic: '<path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.5A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/>' }
+  tri: { n: T('Dreieck', 'Triangle'), ic: '<path d="M12 4l9 16H3z"/>' },
+  diamond: { n: T('Raute', 'Diamond'), ic: '<path d="M12 3l9 9-9 9-9-9z"/>' },
+  star: { n: T('Stern', 'Star'), ic: ICON.star },
+  hex: { n: T('Sechseck', 'Hexagon'), ic: '<path d="M7 3.5h10l5 8.5-5 8.5H7L2 12z"/>' },
+  heart: { n: T('Herz', 'Heart'), ic: '<path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.5A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/>' }
 };
 // Geschlossene Kurve abtasten: grob überall, fein nur in der Nähe von CR (spart Punkte bei extremer Vergrößerung)
 function sampleNear(fn, N) {
@@ -1289,7 +1373,7 @@ function renderLayers() {
   const counts = new Map(); for (const it of S.items) { const l = layerOf(it).id; counts.set(l, (counts.get(l) || 0) + 1); }
   [...d.layers].reverse().forEach(l => {
     const row = document.createElement('div'); row.className = 'lrow' + (l.id === d.active ? ' on' : '') + (l.vis ? '' : ' off');
-    row.innerHTML = `<button class="x eye ${l.vis ? 'act' : ''}" title="${l.vis ? 'Ausblenden' : 'Einblenden'}">${ic(l.vis ? 'eye' : 'eyeoff')}</button><button class="ln"><span></span><small>${counts.get(l.id) || 0} Objekte${l.op < 100 ? ' · ' + l.op + '%' : ''}</small></button><button class="x lk ${l.lock ? 'act' : ''}" title="${l.lock ? 'Entsperren' : 'Sperren'}">${ic(l.lock ? 'lock' : 'unlock')}</button>`;
+    row.innerHTML = `<button class="x eye ${l.vis ? 'act' : ''}" title="${l.vis ? T('Ausblenden', 'Hide') : T('Einblenden', 'Show')}">${ic(l.vis ? 'eye' : 'eyeoff')}</button><button class="ln"><span></span><small>${counts.get(l.id) || 0} ${T('Objekte', 'objects')}${l.op < 100 ? ' · ' + l.op + '%' : ''}</small></button><button class="x lk ${l.lock ? 'act' : ''}" title="${l.lock ? T('Entsperren', 'Unlock') : T('Sperren', 'Lock')}">${ic(l.lock ? 'lock' : 'unlock')}</button>`;
     $('.ln span', row).textContent = l.name;
     $('.eye', row).onclick = () => { l.vis = !l.vis; S.sel.clear(); changed(); renderLayers(); S.dMain = S.dOver = true; };
     $('.lk', row).onclick = () => { l.lock = !l.lock; S.sel.clear(); changed(); renderLayers(); S.dOver = true; };
@@ -1300,38 +1384,38 @@ function renderLayers() {
   $('#layerOp').value = a.op; $('#layerOpOut').textContent = a.op + '%';
   const acts = $('#layerActs'); acts.innerHTML = '';
   const btn = (icn, label, fn, dis) => { const b = document.createElement('button'); b.innerHTML = ic(icn) + '<span>' + label + '</span>'; b.disabled = !!dis; b.onclick = () => fn(b); acts.appendChild(b); };
-  btn('up', 'Nach oben', () => layerOp(cloneLayers(), () => { d.layers.splice(idx, 1); d.layers.splice(idx + 1, 0, a); }), idx === d.layers.length - 1);
-  btn('down', 'Nach unten', () => layerOp(cloneLayers(), () => { d.layers.splice(idx, 1); d.layers.splice(idx - 1, 0, a); }), idx === 0);
-  btn('edit', 'Umbenennen', async () => {
-    const v = await ask('Ebene umbenennen', `<label class="f">Name <input type="text" maxlength="40" value="${esc(a.name)}"></label>`, 'Speichern');
+  btn('up', T('Nach oben', 'Move up'), () => layerOp(cloneLayers(), () => { d.layers.splice(idx, 1); d.layers.splice(idx + 1, 0, a); }), idx === d.layers.length - 1);
+  btn('down', T('Nach unten', 'Move down'), () => layerOp(cloneLayers(), () => { d.layers.splice(idx, 1); d.layers.splice(idx - 1, 0, a); }), idx === 0);
+  btn('edit', T('Umbenennen', 'Rename'), async () => {
+    const v = await ask(T('Ebene umbenennen', 'Rename layer'), `<label class="f">Name <input type="text" maxlength="40" value="${esc(a.name)}"></label>`, T('Speichern', 'Save'));
     if (v && v.trim()) layerOp(cloneLayers(), () => { a.name = v.trim(); });
   });
-  btn('copy', 'Duplizieren', () => {
-    if (d.layers.length >= 12) { toast('Höchstens 12 Ebenen'); return; }
-    const nl = { id: 'L' + newId(), name: a.name + ' Kopie', vis: true, lock: false, op: a.op };
+  btn('copy', T('Duplizieren', 'Duplicate'), () => {
+    if (d.layers.length >= 12) { toast(T('Höchstens 12 Ebenen', '12 layers at most')); return; }
+    const nl = { id: 'L' + newId(), name: a.name + T(' Kopie', ' copy'), vis: true, lock: false, op: a.op };
     const copies = S.items.filter(it => layerOf(it) === a).map(it => { const n = deser(ser(it)); n.id = newId(); n.L = nl.id; n.o = d.nextO++; delete n.c; return n; });
     layerOp(cloneLayers(), () => { d.layers.splice(idx + 1, 0, nl); d.active = nl.id; rebuildLayerMap(); copies.forEach(insertItem); }, { add: copies.map(ser) });
   });
-  btn('merge', 'Zusammen&shy;führen', () => {
+  btn('merge', T('Zusammen&shy;führen', 'Merge down'), () => {
     const below = d.layers[idx - 1];
     const mine = S.items.filter(it => layerOf(it) === a), mb = mine.map(ser);
     mine.forEach(it => { it.L = below.id; S.dirtyChunks.add(it.c); });
     layerOp(cloneLayers(), () => { d.layers.splice(idx, 1); d.active = below.id; }, { mod: { b: mb, a: mine.map(ser) } });
   }, idx === 0);
-  btn('trash', 'Löschen', b => {
-    if (d.layers.length === 1) { toast('Die letzte Ebene kann nicht gelöscht werden'); return; }
+  btn('trash', T('Löschen', 'Delete'), b => {
+    if (d.layers.length === 1) { toast(T('Die letzte Ebene kann nicht gelöscht werden', 'The last layer cannot be deleted')); return; }
     const sp = b.querySelector('span');
-    if (!b.classList.contains('warn')) { b.classList.add('warn'); sp.textContent = 'Wirklich?'; setTimeout(() => { if (b.isConnected) { b.classList.remove('warn'); sp.textContent = 'Löschen'; } }, 2500); return; }
+    if (!b.classList.contains('warn')) { b.classList.add('warn'); sp.textContent = T('Wirklich?', 'Really?'); setTimeout(() => { if (b.isConnected) { b.classList.remove('warn'); sp.textContent = T('Löschen', 'Delete'); } }, 2500); return; }
     const mine = S.items.filter(it => layerOf(it) === a), del = mine.map(ser);
     layerOp(cloneLayers(), () => { mine.forEach(it => removeItem(it.id)); d.layers.splice(idx, 1); d.active = d.layers[Math.max(0, idx - 1)].id; }, { del });
   });
 }
-$('#layerAdd').innerHTML = ic('plus') + 'Neue Ebene';
+$('#layerAdd').innerHTML = ic('plus') + T('Neue Ebene', 'New layer');
 $('#layerAdd').onclick = () => {
-  const d = S.doc; if (d.layers.length >= 12) { toast('Höchstens 12 Ebenen'); return; }
-  let n = d.layers.length + 1; while (d.layers.some(l => l.name === 'Ebene ' + n)) n++;
+  const d = S.doc; if (d.layers.length >= 12) { toast(T('Höchstens 12 Ebenen', '12 layers at most')); return; }
+  let n = d.layers.length + 1; while (d.layers.some(l => l.name === T('Ebene ', 'Layer ') + n)) n++;
   const idx = d.layers.indexOf(activeLayer());
-  layerOp(cloneLayers(), () => { const nl = { id: 'L' + newId(), name: 'Ebene ' + n, vis: true, lock: false, op: 100 }; d.layers.splice(idx + 1, 0, nl); d.active = nl.id; });
+  layerOp(cloneLayers(), () => { const nl = { id: 'L' + newId(), name: T('Ebene ', 'Layer ') + n, vis: true, lock: false, op: 100 }; d.layers.splice(idx + 1, 0, nl); d.active = nl.id; });
 };
 $('#layerOp').oninput = e => { const a = activeLayer(); a.op = +e.target.value; $('#layerOpOut').textContent = a.op + '%'; S.dMain = true; };
 $('#layerOp').onchange = () => { changed(); renderLayers(); };
@@ -1436,10 +1520,10 @@ function fmtZoom(dz) {
   if (Math.abs(l10) < 3) {
     const v = P2(dz);
     const s = v >= 100 ? Math.round(v).toString() : v >= 10 ? v.toFixed(0) : v >= 1 ? v.toFixed(1) : v.toPrecision(2);
-    return s.replace('.', ',') + '×';
+    return s.replace('.', T(',', '.')) + '×';
   }
   const ex = Math.floor(l10), man = Math.pow(10, l10 - ex);
-  return man.toFixed(1).replace('.', ',') + '·10' + String(ex).split('').map(ch => SUP[ch]).join('') + '×';
+  return man.toFixed(1).replace('.', T(',', '.')) + '·10' + String(ex).split('').map(ch => SUP[ch]).join('') + '×';
 }
 function updateReadout() {
   S.dRead = false;
@@ -1584,7 +1668,7 @@ function metaOf(d) {
   return m;
 }
 let saveTimer = null, saving = false, saveAgain = false;
-function changed() { if (!S.doc) return; S.doc.rev = Date.now(); S.edited = true; if (S.doc.ephemeral) { S.doc.ephemeral = false; S.doc.id = newId(); S.doc.name = 'Meine Reise'; $('#docTitle').textContent = S.doc.name; } scheduleSave(); }
+function changed() { if (!S.doc) return; S.doc.rev = Date.now(); S.edited = true; if (S.doc.ephemeral) { S.doc.ephemeral = false; S.doc.id = newId(); S.doc.name = T('Meine Reise', 'My journey'); $('#docTitle').textContent = S.doc.name; } scheduleSave(); }
 function scheduleSave(ms = 900) { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, ms); }
 async function saveNow() {
   clearTimeout(saveTimer);
@@ -1592,7 +1676,7 @@ async function saveNow() {
   if (saving) { saveAgain = true; return; }
   saving = true;
   try { await Local.put(metaOf(d), S.items.map(ser)); S.dirtyChunks.clear(); }
-  catch (e) { toast('Speichern fehlgeschlagen – ist der Speicher voll?'); }
+  catch (e) { toast(T('Speichern fehlgeschlagen – ist der Speicher voll?', 'Saving failed. Is the storage full?')); }
   saving = false;
   if (saveAgain) { saveAgain = false; saveNow(); }
 }
@@ -1602,7 +1686,7 @@ addEventListener('pagehide', () => { if (S.doc) saveNow(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && S.doc) saveNow(); });
 
 /* ---------------- Werkzeug-UI ---------------- */
-const TOOLS = [['hand', 'Verschieben'], ['select', 'Auswählen'], ['brush', 'Pinsel'], ['eraser', 'Radierer'], ['shape', 'Formen'], ['fill', 'Füllen'], ['text', 'Text'], ['image', 'Bild einfügen']];
+const TOOLS = [['hand', T('Verschieben', 'Move')], ['select', T('Auswählen', 'Select')], ['brush', T('Pinsel', 'Brush')], ['eraser', T('Radierer', 'Eraser')], ['shape', T('Formen', 'Shapes')], ['fill', T('Füllen', 'Fill')], ['text', 'Text'], ['image', T('Bild einfügen', 'Insert image')]];
 function buildRail() {
   const r = $('#rail'); r.innerHTML = '';
   TOOLS.forEach(([t, n], i) => {
@@ -1625,7 +1709,7 @@ function setTool(t, openFly) {
 function openFly_(t) {
   const fl = $('#fly'); fl.innerHTML = '';
   if (t === 'brush') {
-    fl.insertAdjacentHTML('beforeend', '<h3>Pinsel</h3><div class="tiles" id="brTiles"></div>');
+    fl.insertAdjacentHTML('beforeend', '<h3>' + T('Pinsel', 'Brush') + '</h3><div class="tiles" id="brTiles"></div>');
     const tl = $('#brTiles', fl);
     for (const b of BRUSH_ORDER) {
       const btn = document.createElement('button'); btn.className = 'tile' + (S.brush === b ? ' on' : '');
@@ -1634,16 +1718,16 @@ function openFly_(t) {
       btn.onclick = () => { S.brush = b; saveSettings(); $$('.tile', tl).forEach(x => x.classList.remove('on')); btn.classList.add('on'); };
       tl.appendChild(btn); previewBrush(cv, b);
     }
-    fl.insertAdjacentHTML('beforeend', `<label class="sl" style="margin-top:12px">Glättung <input type="range" id="smIn" min="0" max="90" value="${S.smooth}"><output id="smOut">${S.smooth}%</output></label>`);
+    fl.insertAdjacentHTML('beforeend', `<label class="sl" style="margin-top:12px">${T('Glättung', 'Smoothing')} <input type="range" id="smIn" min="0" max="90" value="${S.smooth}"><output id="smOut">${S.smooth}%</output></label>`);
     $('#smIn', fl).oninput = e => { S.smooth = +e.target.value; $('#smOut').textContent = S.smooth + '%'; saveSettings(); };
   } else if (t === 'eraser') {
-    fl.insertAdjacentHTML('beforeend', `<h3>Radierer</h3><div class="seg" style="flex-direction:column">
-      <button data-e="obj" class="${S.eraser === 'obj' ? 'on' : ''}">Ganze Striche löschen</button>
-      <button data-e="pix" class="${S.eraser === 'pix' ? 'on' : ''}">Wegradieren (wie Gummi)</button></div>
-      <p class="empty" style="margin-top:8px">Die Größe stellst du unten ein.</p>`);
+    fl.insertAdjacentHTML('beforeend', `<h3>${T('Radierer', 'Eraser')}</h3><div class="seg" style="flex-direction:column">
+      <button data-e="obj" class="${S.eraser === 'obj' ? 'on' : ''}">${T('Ganze Striche löschen', 'Delete whole strokes')}</button>
+      <button data-e="pix" class="${S.eraser === 'pix' ? 'on' : ''}">${T('Wegradieren (wie Gummi)', 'Rub out (like a real eraser)')}</button></div>
+      <p class="empty" style="margin-top:8px">${T('Die Größe stellst du unten ein.', 'Set the size below.')}</p>`);
     $$('[data-e]', fl).forEach(b => b.onclick = () => { S.eraser = b.dataset.e; saveSettings(); $$('[data-e]', fl).forEach(x => x.classList.toggle('on', x === b)); });
   } else if (t === 'shape') {
-    fl.insertAdjacentHTML('beforeend', '<h3>Formen</h3><div class="tiles sh" id="shTiles"></div>');
+    fl.insertAdjacentHTML('beforeend', '<h3>' + T('Formen', 'Shapes') + '</h3><div class="tiles sh" id="shTiles"></div>');
     const tl = $('#shTiles', fl);
     for (const k in SHAPES) {
       const btn = document.createElement('button'); btn.className = 'tile' + (S.shape === k ? ' on' : '');
@@ -1651,15 +1735,15 @@ function openFly_(t) {
       btn.onclick = () => { S.shape = k; saveSettings(); $$('.tile', tl).forEach(x => x.classList.remove('on')); btn.classList.add('on'); };
       tl.appendChild(btn);
     }
-    fl.insertAdjacentHTML('beforeend', `<div class="tog">Gefüllt <button class="switch ${S.fill ? 'on' : ''}" id="fillSw" aria-label="Gefüllt"></button></div>`);
+    fl.insertAdjacentHTML('beforeend', `<div class="tog">${T('Gefüllt', 'Filled')} <button class="switch ${S.fill ? 'on' : ''}" id="fillSw" aria-label="${T('Gefüllt', 'Filled')}"></button></div>`);
     $('#fillSw', fl).onclick = e => { S.fill = !S.fill; e.currentTarget.classList.toggle('on', S.fill); saveSettings(); };
   } else if (t === 'fill') {
-    fl.insertAdjacentHTML('beforeend', `<h3>Füllen</h3><p class="empty" style="margin:0">Tippe in eine umrandete Fläche, um sie mit der aktuellen Farbe zu füllen. Gefüllt wird so, wie du die Fläche gerade siehst.</p>`);
+    fl.insertAdjacentHTML('beforeend', `<h3>${T('Füllen', 'Fill')}</h3><p class="empty" style="margin:0">${T('Tippe in eine umrandete Fläche, um sie mit der aktuellen Farbe zu füllen. Gefüllt wird so, wie du die Fläche gerade siehst.', 'Tap inside an outlined area to fill it with the current colour. It is filled the way you see it right now.')}</p>`);
   } else if (t === 'text') {
-    fl.insertAdjacentHTML('beforeend', `<h3>Schrift</h3><div class="seg" style="flex-wrap:wrap">
-      <button data-f="sans" style="font-family:${FONTS.sans}">Klar</button><button data-f="hand" style="font-family:${FONTS.hand};font-size:17px">Hand</button>
-      <button data-f="mono" style="font-family:${FONTS.mono}">Mono</button><button data-f="display" style="font-family:${FONTS.display}">Titel</button></div>
-      <p class="empty" style="margin-top:8px">Tippe auf die Leinwand, um zu schreiben. Die Schriftgröße folgt dem Größen-Regler.</p>`);
+    fl.insertAdjacentHTML('beforeend', `<h3>${T('Schrift', 'Font')}</h3><div class="seg" style="flex-wrap:wrap">
+      <button data-f="sans" style="font-family:${FONTS.sans}">${T('Klar', 'Clean')}</button><button data-f="hand" style="font-family:${FONTS.hand};font-size:17px">Hand</button>
+      <button data-f="mono" style="font-family:${FONTS.mono}">Mono</button><button data-f="display" style="font-family:${FONTS.display}">${T('Titel', 'Title')}</button></div>
+      <p class="empty" style="margin-top:8px">${T('Tippe auf die Leinwand, um zu schreiben. Die Schriftgröße folgt dem Größen-Regler.', 'Tap the canvas to write. The text size follows the size slider.')}</p>`);
     $$('[data-f]', fl).forEach(b => { b.classList.toggle('on', b.dataset.f === S.font); b.onclick = () => { S.font = b.dataset.f; saveSettings(); $$('[data-f]', fl).forEach(x => x.classList.toggle('on', x === b)); }; });
   }
   fl.hidden = false;
@@ -1751,7 +1835,7 @@ function pickAt(x, y) {
   const m = mainX.getImageData(px, py, 1, 1).data, b = bgX.getImageData(px, py, 1, 1).data, a = m[3] / 255;
   const mix = i => Math.round(m[i] * a + b[i] * (1 - a));
   const col = '#' + [mix(0), mix(1), mix(2)].map(v => v.toString(16).padStart(2, '0')).join('');
-  setColor(col); toast('Farbe ' + col.toUpperCase() + ' aufgenommen');
+  setColor(col); toast(T('Farbe ' + col.toUpperCase() + ' aufgenommen', 'Picked colour ' + col.toUpperCase()));
 }
 
 /* ---------------- Eingabe ---------------- */
@@ -1860,8 +1944,8 @@ function pressureOf(a, x, y, e) {
 function startAct(e, x, y) {
   const type = e.pointerType, id = e.pointerId, t0 = performance.now();
   const tool = S.tool;
-  if (['brush', 'eraser', 'shape', 'text', 'fill'].includes(tool) && !inFrame(x, y)) { toast('Außerhalb der Leinwand kann man nicht zeichnen'); return; }
-  if (['brush', 'eraser', 'shape', 'text', 'fill'].includes(tool)) { const al = activeLayer(); if (!al.vis || al.lock) { toast(`Die Ebene „${al.name}“ ist ${al.lock ? 'gesperrt' : 'ausgeblendet'}`); return; } }
+  if (['brush', 'eraser', 'shape', 'text', 'fill'].includes(tool) && !inFrame(x, y)) { toast(T('Außerhalb der Leinwand kann man nicht zeichnen', 'You cannot draw outside the canvas')); return; }
+  if (['brush', 'eraser', 'shape', 'text', 'fill'].includes(tool)) { const al = activeLayer(); if (!al.vis || al.lock) { toast(T(`Die Ebene „${al.name}“ ist ${al.lock ? 'gesperrt' : 'ausgeblendet'}`, `The layer “${al.name}” is ${al.lock ? 'locked' : 'hidden'}`)); return; } }
   if (tool === 'brush' || (tool === 'eraser' && S.eraser === 'pix')) {
     const [rx, ry] = s2r(x, y);
     const b = tool === 'eraser' ? 'erase' : S.brush;
@@ -2056,7 +2140,7 @@ function selAction(k) {
     const before = items.map(ser);
     if (k === 'front') items.sort((a, b) => a.o - b.o).forEach(it => it.o = S.doc.nextO++);
     if (k === 'back') { let mn = S.items.length ? S.items[0].o : 0; items.sort((a, b) => b.o - a.o).forEach(it => it.o = --mn); }
-    if (k === 'layer') { items.forEach(it => { it.L = S.doc.active; }); toast('Auf „' + activeLayer().name + '“ verschoben'); }
+    if (k === 'layer') { items.forEach(it => { it.L = S.doc.active; }); toast(T('Auf „' + activeLayer().name + '“ verschoben', 'Moved to “' + activeLayer().name + '”')); }
     const after = items.map(ser);
     commit({ type: 'mod', before, after }); after.forEach(replaceItem);
     S.sel = new Set(items.map(i => i.id));
@@ -2147,7 +2231,7 @@ async function importImages(files) {
       const it = newItem('img', rx, ry, { lid, w: dw, h: dh });
       delete it.col;
       list.push(it);
-    } catch (er) { toast('Dieses Bild konnte nicht geladen werden.'); }
+    } catch (er) { toast(T('Dieses Bild konnte nicht geladen werden.', 'This image could not be loaded.')); }
   }
   if (list.length) { addItems(list); setTool('select'); S.sel = new Set(list.map(i => i.id)); S.dOver = true; }
 }
@@ -2155,7 +2239,7 @@ async function importImages(files) {
 /* ---------------- Füllen ---------------- */
 async function fillAt(sx, sy) {
   if (S.filling) return; S.filling = true;
-  try { await fillAt_(sx, sy); } catch (e) { toast('Füllen ging nicht: ' + (e && e.message || e)); }
+  try { await fillAt_(sx, sy); } catch (e) { toast(T('Füllen ging nicht: ', 'Filling did not work: ') + (e && e.message || e)); }
   S.filling = false;
 }
 async function fillAt_(sx, sy) {
@@ -2164,7 +2248,7 @@ async function fillAt_(sx, sy) {
   const w = Math.round(S.W * q), h = Math.round(S.H * q);
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
   const c = cv.getContext('2d', { willReadFrequently: true });
-  if (!c) throw new Error('kein Speicher für die Zeichenfläche');
+  if (!c) throw new Error(T('kein Speicher für die Zeichenfläche', 'no memory for the canvas'));
   const f = fNow(); for (const it of S.items) if (layerOf(it).vis) drawItem(c, it, f, q);
   const fr = frameRect();
   if (fr) { c.setTransform(q, 0, 0, q, 0, 0); c.fillStyle = 'rgb(1,2,3)'; c.beginPath(); c.rect(-10, -10, S.W + 20, S.H + 20); c.rect(fr[0], fr[1], fr[2] - fr[0], fr[3] - fr[1]); c.fill('evenodd'); }
@@ -2209,7 +2293,7 @@ async function fillAt_(sx, sy) {
   for (let p = 0; p < bw * bh; p++) if (m[p]) { od[p * 4] = cr; od[p * 4 + 1] = cg; od[p * 4 + 2] = cb; od[p * 4 + 3] = 255; }
   oc.putImageData(img, 0, 0);
   const blob = await new Promise(r => out.toBlob(r, 'image/png'));
-  if (!blob) throw new Error('Bild konnte nicht erzeugt werden');
+  if (!blob) throw new Error(T('Bild konnte nicht erzeugt werden', 'image could not be created'));
   const lid = 'fill_' + newId();
   await Local.putBlob(lid, blob);
   const im = new Image(); im.onload = () => { S.dMain = true; }; im.src = URL.createObjectURL(blob); IMG.set(lid, im);
@@ -2218,14 +2302,14 @@ async function fillAt_(sx, sy) {
   delete it.col;
   if (empty && S.items.length) { const al = activeLayer(), mine = S.items.filter(x => layerOf(x) === al); if (mine.length) it.o = mine[0].o - 1; }
   addItems([it]);
-  if (edge) toast('Die Fläche ist nicht geschlossen – nur der sichtbare Teil wurde gefüllt');
+  if (edge) toast(T('Die Fläche ist nicht geschlossen – nur der sichtbare Teil wurde gefüllt', 'The area is not closed, only the visible part was filled'));
 }
 
 /* ---------------- Ansichten ---------------- */
 function timeAgo(t) {
   const s = (Date.now() - t) / 1000;
-  if (s < 60) return 'gerade eben'; if (s < 3600) return `vor ${Math.round(s / 60)} Min.`;
-  if (s < 86400) return `vor ${Math.round(s / 3600)} Std.`; return `vor ${Math.round(s / 86400)} Tagen`;
+  if (s < 60) return T('gerade eben', 'just now'); if (s < 3600) return T(`vor ${Math.round(s / 60)} Min.`, `${Math.round(s / 60)} min ago`);
+  if (s < 86400) return T(`vor ${Math.round(s / 3600)} Std.`, `${Math.round(s / 3600)} h ago`); return T(`vor ${Math.round(s / 86400)} Tagen`, `${Math.round(s / 86400)} d ago`);
 }
 function makeThumb(w) {
   drawBg(); drawMain();
@@ -2236,18 +2320,18 @@ function makeThumb(w) {
 function renderViews() {
   const d = S.doc; if (!d) return;
   const al = $('#autoList'); al.innerHTML = '';
-  if (!d.autos.length) al.innerHTML = '<div class="empty">Sobald du zeichnest, merkt sich Zoomwelt hier die letzten drei Stellen – jeweils so gezoomt, dass die ganze Zeichnung zu sehen ist.</div>';
+  if (!d.autos.length) al.innerHTML = '<div class="empty">' + T('Sobald du zeichnest, merkt sich Zoomwelt hier die letzten drei Stellen – jeweils so gezoomt, dass die ganze Zeichnung zu sehen ist.', 'As soon as you draw, Zoomwelt remembers the last three places here, zoomed so that the whole drawing is visible.') + '</div>';
   d.autos.forEach((a, i) => {
     const b = document.createElement('button'); b.className = 'vcard';
-    b.innerHTML = `<span class="vt" style="background:var(--accent);color:var(--accent-ink)">${i + 1}</span><span class="vm"><span class="vn">Zeichnung ${i + 1}</span><span class="vs">${esc(timeAgo(a.t))} · Tiefe ${esc(fmtZoom(a.s - startE()))}</span></span>`;
+    b.innerHTML = `<span class="vt" style="background:var(--accent);color:var(--accent-ink)">${i + 1}</span><span class="vm"><span class="vn">${T('Zeichnung', 'Drawing')} ${i + 1}</span><span class="vs">${esc(timeAgo(a.t))} · ${T('Tiefe', 'depth')} ${esc(fmtZoom(a.s - startE()))}</span></span>`;
     b.onclick = () => flyTo(autoView(a));
     al.appendChild(b);
   });
   const fl = $('#favList'); fl.innerHTML = '';
-  if (!d.favs.length) fl.innerHTML = '<div class="empty">Noch keine Favoriten. Zoom an eine Stelle und tippe auf „Ansicht merken“.</div>';
+  if (!d.favs.length) fl.innerHTML = '<div class="empty">' + T('Noch keine Favoriten. Zoom an eine Stelle und tippe auf „Ansicht merken“.', 'No favourites yet. Zoom to a place and tap “Remember view”.') + '</div>';
   d.favs.forEach(fv => {
     const row = document.createElement('div'); row.className = 'vcard'; row.style.cursor = 'pointer';
-    row.innerHTML = `<span class="vt" style="background-image:url('${fv.thumb || ''}')"></span><span class="vm"><span class="vn"></span><span class="vs">${esc(fmtZoom(fv.e - startE()))}</span></span><button class="x ren" title="Umbenennen">${ic('edit')}</button><button class="x del" title="Löschen">${ic('trash')}</button>`;
+    row.innerHTML = `<span class="vt" style="background-image:url('${fv.thumb || ''}')"></span><span class="vm"><span class="vn"></span><span class="vs">${esc(fmtZoom(fv.e - startE()))}</span></span><button class="x ren" title="${T('Umbenennen', 'Rename')}">${ic('edit')}</button><button class="x del" title="${T('Löschen', 'Delete')}">${ic('trash')}</button>`;
     $('.vn', row).textContent = fv.name;
     row.onclick = ev => { if (ev.target.closest('button,input')) return; flyTo(fv); };
     $('.ren', row).onclick = () => {
@@ -2257,32 +2341,32 @@ function renderViews() {
     };
     const del = $('.del', row);
     del.onclick = () => {
-      if (!del.classList.contains('warn')) { del.classList.add('warn'); del.title = 'Nochmal tippen zum Löschen'; setTimeout(() => del.classList.remove('warn'), 2500); return; }
+      if (!del.classList.contains('warn')) { del.classList.add('warn'); del.title = T('Nochmal tippen zum Löschen', 'Tap again to delete'); setTimeout(() => del.classList.remove('warn'), 2500); return; }
       d.favs = d.favs.filter(x => x !== fv); changed(); renderViews();
     };
     fl.appendChild(row);
   });
   const sl = $('#startList'); sl.innerHTML = '';
   const b = document.createElement('button'); b.className = 'vcard';
-  b.innerHTML = `<span class="vt" style="background:var(--ink-2)">${ic('home')}</span><span class="vm"><span class="vn">Zum Startpunkt</span><span class="vs">${esc(MODES[d.mode])} · 1×</span></span>`;
+  b.innerHTML = `<span class="vt" style="background:var(--ink-2)">${ic('home')}</span><span class="vm"><span class="vn">${T('Zum Startpunkt', 'To the starting point')}</span><span class="vs">${esc(MODES[d.mode])} · 1×</span></span>`;
   b.onclick = goHome; sl.appendChild(b);
   $('#tourBtn').disabled = d.favs.length < 1;
 }
 function goHome() { flyTo(Object.assign({}, S.doc.start, { e: startE() })); }
 $('#favAdd').onclick = () => {
-  const d = S.doc; let n = d.favs.length + 1; while (d.favs.some(f => f.name === 'Ansicht ' + n)) n++;
-  d.favs.unshift(Object.assign({ id: newId(), name: 'Ansicht ' + n, thumb: makeThumb(150), t: Date.now() }, camAbsObj()));
-  changed(); renderViews(); toast('Ansicht gemerkt');
+  const d = S.doc; let n = d.favs.length + 1; while (d.favs.some(f => f.name === T('Ansicht ', 'View ') + n)) n++;
+  d.favs.unshift(Object.assign({ id: newId(), name: T('Ansicht ', 'View ') + n, thumb: makeThumb(150), t: Date.now() }, camAbsObj()));
+  changed(); renderViews(); toast(T('Ansicht gemerkt', 'View saved'));
 };
 function tourNext() {
   const t = S.tour; if (!t) return;
-  if (t.i >= t.list.length) { stopTour(); toast('Reise beendet'); return; }
+  if (t.i >= t.list.length) { stopTour(); toast(T('Reise beendet', 'Journey finished')); return; }
   flyTo(t.list[t.i++], 2600);
 }
-function stopTour() { if (S.tour) clearTimeout(S.tour.timer); S.tour = null; $('#tourBtn').innerHTML = ic('play') + 'Reise abspielen'; }
+function stopTour() { if (S.tour) clearTimeout(S.tour.timer); S.tour = null; $('#tourBtn').innerHTML = ic('play') + T('Reise abspielen', 'Play journey'); }
 $('#tourBtn').onclick = () => {
   if (S.tour) { stopTour(); return; }
-  S.tour = { list: [...S.doc.favs].reverse(), i: 0 }; $('#tourBtn').innerHTML = ic('close') + 'Reise stoppen';
+  S.tour = { list: [...S.doc.favs].reverse(), i: 0 }; $('#tourBtn').innerHTML = ic('close') + T('Reise stoppen', 'Stop journey');
   $('#views').hidden = true; $('#viewsBtn').classList.remove('on');
   tourNext();
 };
@@ -2313,7 +2397,7 @@ $$('[data-close]').forEach(b => b.onclick = () => b.closest('.modal').hidden = t
 function enterEditor(meta, items) {
   S.doc = Object.assign({}, meta, { favs: (meta.favs || []).map(x => Object.assign({}, x)), autos: (meta.autos || []).map(x => Object.assign({}, x, { bb: [...x.bb] })) });
   S.doc.nextO = S.doc.nextO || 1;
-  S.doc.layers = (meta.layers && meta.layers.length ? meta.layers : [{ id: 'base', name: 'Ebene 1', vis: true, lock: false, op: 100 }]).map(l => Object.assign({}, l));
+  S.doc.layers = (meta.layers && meta.layers.length ? meta.layers : [{ id: 'base', name: T('Ebene 1', 'Layer 1'), vis: true, lock: false, op: 100 }]).map(l => Object.assign({}, l));
   rebuildLayerMap();
   S.items = []; S.byId.clear(); S.sel.clear(); S.undo = []; S.redo = []; S.live = null; S.act = null; S.anim = null; S.edited = false; stopTour(); setAuto(0);
   $('#gallery').hidden = true; $('#editor').hidden = false;
@@ -2341,7 +2425,7 @@ async function leaveEditor() {
   renderGallery();
 }
 async function openCanvas(id) {
-  const m = await Local.getMeta(id); if (!m) { toast('Leinwand nicht gefunden'); return; }
+  const m = await Local.getMeta(id); if (!m) { toast(T('Leinwand nicht gefunden', 'Canvas not found')); return; }
   $('#busy').hidden = false;
   try { enterEditor(m, await Local.getItems(id)); } finally { $('#busy').hidden = true; }
 }
@@ -2361,11 +2445,11 @@ function renderMore() {
   $$('#gridSeg button').forEach(b => { b.classList.toggle('on', b.dataset.g === d.grid); b.onclick = () => { d.grid = b.dataset.g; S.dBg = true; changed(); renderMore(); }; });
   $('#pencilOnly').classList.toggle('on', S.pencilOnly); $('#pencilOnly').setAttribute('aria-checked', S.pencilOnly);
 }
-$('#homeBtn').innerHTML = ic('home') + 'Zum Startpunkt';
-$('#pngBtn').innerHTML = ic('download') + 'Als Bild speichern (PNG)';
-$('#renameBtn').innerHTML = ic('edit') + 'Leinwand umbenennen';
+$('#homeBtn').innerHTML = ic('home') + T('Zum Startpunkt', 'To the starting point');
+$('#pngBtn').innerHTML = ic('download') + T('Als Bild speichern (PNG)', 'Save as image (PNG)');
+$('#renameBtn').innerHTML = ic('edit') + T('Leinwand umbenennen', 'Rename canvas');
 $('#homeBtn').onclick = () => { closePops(); goHome(); };
-$('#perfBtn').innerHTML = ic('auto') + 'Ruckeln untersuchen';
+$('#perfBtn').innerHTML = ic('auto') + T('Ruckeln untersuchen', 'Check stuttering');
 $('#perfBtn').onclick = () => { closePops(); runPerf(false); };
 function runPerf(auto) {
   // jedes Objekt einzeln zeichnen und auf das Ende warten (getImageData), Zeiten je Art sammeln
@@ -2376,21 +2460,21 @@ function runPerf(auto) {
   for (const it of S.items) {
     if (!layerOf(it).vis) continue;
     const b = screenBox(it, f); if (!b || b[2] < 0 || b[3] < 0 || b[0] > S.W || b[1] > S.H) continue;
-    const name = it.t === 'stroke' ? (BR[it.b] || BR.pen).n : it.t === 'img' ? (it.fillCol ? 'Füllung' : 'Bild') : it.t === 'text' ? 'Text' : 'Form';
+    const name = it.t === 'stroke' ? (BR[it.b] || BR.pen).n : it.t === 'img' ? (it.fillCol ? T('Füllung', 'Fill') : T('Bild', 'Image')) : it.t === 'text' ? 'Text' : T('Form', 'Shape');
     t0 = performance.now(); drawItem(c, it, f, S.dpr); flush(c);
     const dt = performance.now() - t0, e = g[name] || (g[name] = { ms: 0, n: 0, max: 0 }); e.ms += dt; e.n++; e.max = Math.max(e.max, dt);
   }
   const rows = Object.entries(g).sort((a, b) => b[1].ms - a[1].ms).map(([n, e]) => `<tr><td>${esc(n)}</td><td>${e.n}×</td><td style="text-align:right">${e.ms.toFixed(0)} ms</td><td style="text-align:right;color:var(--ink-2)">max ${e.max.toFixed(0)}</td></tr>`).join('');
-  ask('Ruckeln untersuchen', `<p style="margin:0 0 8px">Version ${VERSION} · Zoom ${esc($('#zoomLbl').textContent)} · ${S.items.length} Objekte</p>
-    <p style="margin:0 0 8px">Ein Bild zeichnen: <b>${tMain.toFixed(0)} ms</b> (Hintergrund ${tBg.toFixed(0)} ms)</p>
-    <table style="width:100%;border-collapse:collapse;font:500 14px var(--f-mono)">${rows || '<tr><td>Nichts sichtbar</td></tr>'}</table>
-    <p style="margin:0 0 8px;color:var(--ink-2);font-size:13px">Bildschirm ${S.W}×${S.H} · Pixeldichte ${S.dpr} · letzter Bildabstand ${Math.round(S.lastGap || 0)} ms</p>
-    <p style="margin:10px 0 0;color:var(--ink-2);font-size:13px">${auto ? 'Diese Messung kam automatisch, weil es stark geruckelt hat. ' : ''}Schreib mir die Zahlen ab oder mach ein Bildschirmfoto von diesem Fenster.</p>`, 'OK');
+  ask(T('Ruckeln untersuchen', 'Check stuttering'), `<p style="margin:0 0 8px">Version ${VERSION} · Zoom ${esc($('#zoomLbl').textContent)} · ${S.items.length} ${T('Objekte', 'objects')}</p>
+    <p style="margin:0 0 8px">${T('Ein Bild zeichnen:', 'Drawing one frame:')} <b>${tMain.toFixed(0)} ms</b> (${T('Hintergrund', 'background')} ${tBg.toFixed(0)} ms)</p>
+    <table style="width:100%;border-collapse:collapse;font:500 14px var(--f-mono)">${rows || '<tr><td>' + T('Nichts sichtbar', 'Nothing visible') + '</td></tr>'}</table>
+    <p style="margin:0 0 8px;color:var(--ink-2);font-size:13px">${T('Bildschirm', 'Screen')} ${S.W}×${S.H} · ${T('Pixeldichte', 'pixel density')} ${S.dpr} · ${T('letzter Bildabstand', 'last frame gap')} ${Math.round(S.lastGap || 0)} ms</p>
+    <p style="margin:10px 0 0;color:var(--ink-2);font-size:13px">${auto ? T('Diese Messung kam automatisch, weil es stark geruckelt hat. ', 'This measurement started by itself because of heavy stuttering. ') : ''}${T('Ein Bildschirmfoto von diesem Fenster hilft, wenn du das Ruckeln melden willst.', 'A screenshot of this window helps if you want to report the stuttering.')}</p>`, 'OK');
 }
-$('#pencilOnly').onclick = () => { S.pencilOnly = !S.pencilOnly; saveSettings(); renderMore(); toast(S.pencilOnly ? 'Nur noch der Stift zeichnet' : 'Finger zeichnen wieder'); };
+$('#pencilOnly').onclick = () => { S.pencilOnly = !S.pencilOnly; saveSettings(); renderMore(); toast(S.pencilOnly ? T('Nur noch der Stift zeichnet', 'Only the pen draws now') : T('Finger zeichnen wieder', 'Fingers draw again')); };
 $('#renameBtn').onclick = async () => {
   closePops();
-  const v = await ask('Leinwand umbenennen', `<label class="f">Name <input type="text" maxlength="60" value="${esc(S.doc.name)}"></label>`, 'Speichern');
+  const v = await ask(T('Leinwand umbenennen', 'Rename canvas'), `<label class="f">Name <input type="text" maxlength="60" value="${esc(S.doc.name)}"></label>`, T('Speichern', 'Save'));
   if (v && v.trim()) { S.doc.name = v.trim(); $('#docTitle').textContent = S.doc.name; changed(); }
 };
 $('#pngBtn').onclick = () => {
@@ -2421,8 +2505,8 @@ $('#autoBtn').innerHTML = ic('auto'); $('#autoBtn').onclick = () => { const p = 
 $('#viewsBtn').innerHTML = ic('views'); $('#viewsBtn').onclick = () => { const v = $('#views'); v.hidden = !v.hidden; $('#viewsBtn').classList.toggle('on', !v.hidden); if (!v.hidden) { renderViews(); $('#layers').hidden = true; $('#layersBtn').classList.remove('on'); } closePops(); };
 $('#layersBtn').innerHTML = ic('layers'); $('#layersBtn').onclick = () => { const v = $('#layers'); v.hidden = !v.hidden; $('#layersBtn').classList.toggle('on', !v.hidden); if (!v.hidden) { renderLayers(); $('#views').hidden = true; $('#viewsBtn').classList.remove('on'); } closePops(); };
 $('#moreBtn').innerHTML = ic('more'); $('#moreBtn').onclick = () => { const p = $('#morePop'), h = p.hidden; closePops(); p.hidden = !h; };
-$('#favAdd').innerHTML = ic('star') + 'Ansicht merken';
-$('#tourBtn').innerHTML = ic('play') + 'Reise abspielen';
+$('#favAdd').innerHTML = ic('star') + T('Ansicht merken', 'Remember view');
+$('#tourBtn').innerHTML = ic('play') + T('Reise abspielen', 'Play journey');
 $('#autoSpeed').value = S.autoSpeed; $('#autoOut').textContent = S.autoSpeed;
 
 /* ---------------- Galerie ---------------- */
@@ -2432,20 +2516,20 @@ async function renderGallery() {
   try { list = await Local.allMeta(); } catch (e) {}
   list.sort((a, b) => b.rev - a.rev);
   const nb = document.createElement('button'); nb.className = 'card new';
-  nb.innerHTML = `<svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Neue Leinwand`; nb.onclick = openNewDlg; g.appendChild(nb);
+  nb.innerHTML = `<svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>${T('Neue Leinwand', 'New canvas')}`; nb.onclick = openNewDlg; g.appendChild(nb);
   for (const m of list) {
     const card = document.createElement('div'); card.className = 'card'; card.style.cursor = 'pointer';
     card.innerHTML = `<span class="th"></span><span class="meta"><span class="nm"></span><span class="sub"><span class="chip">${esc(MODES[m.mode] || '')}</span><span>${esc(timeAgo(m.rev))}</span></span></span>
-      <span class="acts"><button class="ren" title="Umbenennen">${ic('edit')}</button><button class="del" title="Löschen">${ic('trash')}</button></span>`;
+      <span class="acts"><button class="ren" title="${T('Umbenennen', 'Rename')}">${ic('edit')}</button><button class="del" title="${T('Löschen', 'Delete')}">${ic('trash')}</button></span>`;
     const th = $('.th', card); th.style.backgroundColor = (BGS[m.bg] || BGS.paper).c; if (m.thumb) th.style.backgroundImage = `url('${m.thumb}')`;
     $('.nm', card).textContent = m.name;
     card.onclick = e => { if (e.target.closest('.acts')) return; openCanvas(m.id); };
     $('.ren', card).onclick = async () => {
-      const v = await ask('Leinwand umbenennen', `<label class="f">Name <input type="text" maxlength="60" value="${esc(m.name)}"></label>`, 'Speichern');
+      const v = await ask(T('Leinwand umbenennen', 'Rename canvas'), `<label class="f">Name <input type="text" maxlength="60" value="${esc(m.name)}"></label>`, T('Speichern', 'Save'));
       if (v && v.trim()) { m.name = v.trim(); await Local.put(m); renderGallery(); }
     };
     $('.del', card).onclick = async () => {
-      const ok = await ask('Leinwand löschen?', `<p style="margin:0">„${esc(m.name)}“ wird endgültig gelöscht. Das lässt sich nicht rückgängig machen.</p>`, 'Löschen', true);
+      const ok = await ask(T('Leinwand löschen?', 'Delete canvas?'), `<p style="margin:0">${T(`„${esc(m.name)}“ wird endgültig gelöscht. Das lässt sich nicht rückgängig machen.`, `“${esc(m.name)}” will be deleted for good. This cannot be undone.`)}</p>`, T('Löschen', 'Delete'), true);
       if (!ok) return;
       try { const items = await Local.getItems(m.id); for (const it of items) if (it.lid) await Local.delBlob(it.lid).catch(() => {}); } catch (e) {}
       await Local.del(m.id); renderGallery();
@@ -2453,13 +2537,13 @@ async function renderGallery() {
     g.appendChild(card);
   }
   const demo = document.createElement('button'); demo.className = 'card demo';
-  demo.innerHTML = `<span class="th"></span><span class="meta"><span class="nm">Beispiel: Reise nach innen</span><span class="sub"><span class="chip">Unendlich</span><span>Zum Ausprobieren</span></span></span>`;
+  demo.innerHTML = `<span class="th"></span><span class="meta"><span class="nm">${T('Beispiel: Reise nach innen', 'Example: journey inwards')}</span><span class="sub"><span class="chip">${T('Unendlich', 'Infinite')}</span><span>${T('Zum Ausprobieren', 'Try it out')}</span></span></span>`;
   demo.onclick = openDemo; g.appendChild(demo);
 }
 
 let newMode = 'inf', newBg = 'paper';
 function openNewDlg() {
-  $('#newName').value = 'Leinwand ' + ($$('#galGrid .card:not(.new):not(.demo)').length + 1);
+  $('#newName').value = T('Leinwand ', 'Canvas ') + ($$('#galGrid .card:not(.new):not(.demo)').length + 1);
   newMode = 'inf'; $$('#typeList .type').forEach(t => t.classList.toggle('on', t.dataset.m === newMode));
   const bl = $('#newBgList'); bl.innerHTML = '';
   for (const k in BGS) { const b = document.createElement('button'); b.style.background = BGS[k].c; b.title = BGS[k].n; b.className = newBg === k ? 'on' : ''; b.onclick = () => { newBg = k; $$('#newBgList button').forEach(x => x.classList.toggle('on', x === b)); }; bl.appendChild(b); }
@@ -2468,7 +2552,7 @@ function openNewDlg() {
 $$('#typeList .type').forEach(t => t.onclick = () => { newMode = t.dataset.m; $$('#typeList .type').forEach(x => x.classList.toggle('on', x === t)); });
 $('#newBtn').onclick = openNewDlg;
 $('#createBtn').onclick = async () => {
-  const m = newMeta($('#newName').value.trim() || 'Leinwand', newMode, newBg, 'dots');
+  const m = newMeta($('#newName').value.trim() || T('Leinwand', 'Canvas'), newMode, newBg, 'dots');
   $('#newDlg').hidden = true;
   try { await Local.put(m, []); } catch (e) {}
   if (newBg === 'night' || newBg === 'board' || newBg === 'blue') { if (S.color === '#1d2433' || S.color === '#000000') S.color = '#ffffff'; }
@@ -2488,10 +2572,10 @@ $('#backupAll').onclick = async () => {
       for (const it of items) if (it.lid && !out.blobs[it.lid]) { const b = await Local.getBlob(it.lid); if (b) out.blobs[it.lid] = await blobToData(b); }
     }
     const blob = new Blob([JSON.stringify(out)], { type: 'application/json' }), a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = 'zoomwelt-sicherung-' + new Date().toISOString().slice(0, 10) + '.json';
+    a.href = URL.createObjectURL(blob); a.download = T('zoomwelt-sicherung-', 'zoomwelt-backup-') + new Date().toISOString().slice(0, 10) + '.json';
     document.body.appendChild(a); a.click(); a.remove();
-    toast('Sicherung erstellt');
-  } catch (e) { toast('Sicherung fehlgeschlagen'); }
+    toast(T('Sicherung erstellt', 'Backup created'));
+  } catch (e) { toast(T('Sicherung fehlgeschlagen', 'Backup failed')); }
   $('#busy').hidden = true;
 };
 $('#restoreBtn').onclick = () => $('#restoreIn').click();
@@ -2502,14 +2586,14 @@ $('#restoreIn').onchange = async e => {
     const data = JSON.parse(await f.text()); if (data.app !== 'zoomwelt') throw 0;
     for (const id in data.blobs) { const b = await (await fetch(data.blobs[id])).blob(); await Local.putBlob(id, b); }
     for (const c of data.canvases) await Local.put(c.meta, c.items);
-    toast(data.canvases.length + ' Leinwände geladen');
-  } catch (er) { toast('Diese Datei ist keine Zoomwelt-Sicherung.'); }
+    toast(data.canvases.length + T(' Leinwände geladen', ' canvases loaded'));
+  } catch (er) { toast(T('Diese Datei ist keine Zoomwelt-Sicherung.', 'This file is not a Zoomwelt backup.')); }
   $('#busy').hidden = true; renderGallery();
 };
 
 /* ---------------- Beispiel-Leinwand ---------------- */
 function openDemo() {
-  const m = newMeta('Beispiel: Reise nach innen', 'inf', 'night', 'dots');
+  const m = newMeta(T('Beispiel: Reise nach innen', 'Example: journey inwards'), 'inf', 'night', 'dots');
   m.cam = { X: '0', Y: '0', P: 40, e: -0.3 };
   const items = [], BP = 420;
   let cX = 0n, cY = 0n, o = 1;
@@ -2519,11 +2603,11 @@ function openDemo() {
     items.push(Object.assign({ id: 'd' + o, s, P, X: X.toString(), Y: Y.toString(), o: o++, c: 0, op: 100 }, fields));
   };
   const lv = [
-    ['Zoomwelt', 'Zieh zwei Finger auseinander und tauche in den Kreis.', '#4fc4cb'],
-    ['64× näher', 'Hier ist eine ganz neue Leinwand. Weiter in den Kreis!', '#f2b640'],
-    ['4.096× näher', 'Jede Ebene hat Platz für eigene Zeichnungen.', '#ff7a6b'],
-    ['262.144× näher', 'Probier unter „Ansichten“ die Favoriten-Reise.', '#9d8cff'],
-    ['16 Millionen× näher', 'Es hört nie auf. Zeichne einfach los.', '#6fd08c']
+    ['Zoomwelt', T('Zieh zwei Finger auseinander und tauche in den Kreis.', 'Spread two fingers and dive into the circle.'), '#4fc4cb'],
+    [T('64× näher', '64× closer'), T('Hier ist eine ganz neue Leinwand. Weiter in den Kreis!', 'Here is a brand new canvas. On into the circle!'), '#f2b640'],
+    [T('4.096× näher', '4,096× closer'), T('Jede Ebene hat Platz für eigene Zeichnungen.', 'Every level has room for your own drawings.'), '#ff7a6b'],
+    [T('262.144× näher', '262,144× closer'), T('Probier unter „Ansichten“ die Favoriten-Reise.', 'Try the journey through your favourites under “Views”.'), '#9d8cff'],
+    [T('16 Millionen× näher', '16 million× closer'), T('Es hört nie auf. Zeichne einfach los.', 'It never ends. Just start drawing.'), '#6fd08c']
   ];
   const favs = [];
   lv.forEach(([t1, t2, col], i) => {
@@ -2540,13 +2624,13 @@ function openDemo() {
     favs.unshift({ id: 'f' + i, name: t1, X: sB(cX, P - BP).toString(), Y: (sB(cY, P - BP) + toBig(-20 * P2(P - s))).toString(), P, e: s - 0.3, t: Date.now() });
     cX += toBig(0 * P2(BP - s)); cY += toBig(60 * P2(BP - s));
   });
-  add(-6, -330, -330, { t: 'text', text: 'So weit draußen …', fs: 56, f: 'display', col: '#eef0f4' });
-  add(-6, -330, -250, { t: 'text', text: 'Auch hinaus geht es unendlich weit.', fs: 24, f: 'sans', col: '#b8c0cf' });
+  add(-6, -330, -330, { t: 'text', text: T('So weit draußen …', 'So far out …'), fs: 56, f: 'display', col: '#eef0f4' });
+  add(-6, -330, -250, { t: 'text', text: T('Auch hinaus geht es unendlich weit.', 'Outwards it is endless too.'), fs: 24, f: 'sans', col: '#b8c0cf' });
   m.favs = favs; m.nextO = o;
   if (S.color === '#1d2433' || S.color === '#000000') { S.color = '#ffffff'; setColor(S.color, true); }
   enterEditor(m, items);
   S.doc.ephemeral = true;
-  toast('Beispiel – deine Änderungen werden als neue Leinwand gespeichert');
+  toast(T('Beispiel – deine Änderungen werden als neue Leinwand gespeichert', 'Example. Your changes are saved as a new canvas'));
 }
 
 /* ---------------- Updates ---------------- */
@@ -2560,18 +2644,18 @@ async function fetchVersion() {
 }
 async function applyUpdate(v) {
   if (S.doc) await saveNow();
-  $('#busy').textContent = 'Aktualisiere auf ' + v + ' …'; $('#busy').hidden = false;
+  $('#busy').textContent = T('Aktualisiere auf ', 'Updating to ') + v + ' …'; $('#busy').hidden = false;
   location.replace(location.pathname + '?v=' + v + '-' + Date.now());
 }
 async function checkUpdate(manual) {
-  if (location.protocol === 'file:') { if (manual) toast('Version ' + VERSION + ' (lokale Datei)'); return; }
+  if (location.protocol === 'file:') { if (manual) toast('Version ' + VERSION + T(' (lokale Datei)', ' (local file)')); return; }
   try {
     const v = await fetchVersion();
     if (verNum(v) > verNum(VERSION)) {
       if (manual) { applyUpdate(v); return true; }
-      $('#updTxt').textContent = 'Neue Version ' + v + ' ist da.'; $('#updBtn').onclick = () => applyUpdate(v); $('#updBar').hidden = false;
-    } else if (manual) toast('Du hast die neueste Version (' + VERSION + ')');
-  } catch (e) { if (manual) toast('Keine Verbindung – Update-Prüfung nicht möglich'); }
+      $('#updTxt').textContent = T('Neue Version ' + v + ' ist da.', 'Version ' + v + ' is available.'); $('#updBtn').onclick = () => applyUpdate(v); $('#updBar').hidden = false;
+    } else if (manual) toast(T('Du hast die neueste Version (', 'You have the latest version (') + VERSION + ')');
+  } catch (e) { if (manual) toast(T('Keine Verbindung – Update-Prüfung nicht möglich', 'No connection, cannot check for updates')); }
 }
 (function pullToRefresh() {
   const ptr = $('#ptr'), txt = $('#ptrTxt'), TH = 90;
@@ -2589,12 +2673,12 @@ async function checkUpdate(manual) {
     e.preventDefault();
     show(dy);
     const ready = dy > TH; ptr.classList.toggle('ready', ready);
-    txt.textContent = ready ? 'Loslassen zum Prüfen' : 'Zum Aktualisieren ziehen';
+    txt.textContent = ready ? T('Loslassen zum Prüfen', 'Release to check') : T('Zum Aktualisieren ziehen', 'Pull to update');
   }, { passive: false });
   document.addEventListener('touchend', async () => {
     if (y0 === null) return; y0 = null;
     if (dy <= TH) { reset(); return; }
-    busy = true; ptr.classList.remove('ready'); ptr.classList.add('spin'); txt.textContent = 'Suche nach Updates …'; show(TH);
+    busy = true; ptr.classList.remove('ready'); ptr.classList.add('spin'); txt.textContent = T('Suche nach Updates …', 'Looking for updates …'); show(TH);
     const updating = await checkUpdate(true);
     if (!updating) { reset(); busy = false; }
   });
@@ -2602,11 +2686,13 @@ async function checkUpdate(manual) {
 
 /* ---------------- Start ---------------- */
 $('#verLbl').textContent = 'Version ' + VERSION;
+$('#langBtn').textContent = T('English', 'Deutsch'); $('#langBtn').lang = T('en', 'de');
+$('#langBtn').onclick = () => { try { localStorage.setItem('zw.sprache', T('en', 'de')); } catch (e) {} location.reload(); };
 buildRail(); buildDock();
 try { document.fonts.ready.then(() => { for (const it of S.items) if (it.t === 'text') calcBB(it); S.dMain = true; }); } catch (e) {}
 (async () => {
   const ok = await Local.open();
-  if (!ok) $('#storeNote').textContent = 'Achtung: Dieser Browser erlaubt kein Speichern. Zeichnungen gehen beim Schließen verloren.';
+  if (!ok) $('#storeNote').textContent = T('Achtung: Dieser Browser erlaubt kein Speichern. Zeichnungen gehen beim Schließen verloren.', 'Warning: this browser does not allow saving. Drawings are lost when you close it.');
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
   renderGallery();
   checkUpdate(false);

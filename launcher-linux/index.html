@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Launcher für Linux Mint</title>
+<meta name="title-de" content="Launcher für Linux Mint: große Knöpfe statt Schreibtisch"><meta name="title-en" content="Launcher for Linux Mint: big buttons instead of a desktop">
+<link rel="stylesheet" href="../seite/seite.css">
+</head>
+<body>
+<header><a href="../#projekt/launcher-linux"><span lang="de">← Projekte</span><span lang="en">← Projects</span></a>
+<button data-l="de" aria-pressed="true">DE</button><button data-l="en" aria-pressed="false">EN</button></header>
+<main>
+<h1><span lang="de">Launcher für Linux Mint</span><span lang="en">Launcher for Linux Mint</span></h1>
+<p class="lead" lang="de">Ein Startbildschirm mit sieben großen Knöpfen für Menschen, denen ein normaler Computer zu kompliziert ist.</p>
+<p class="lead" lang="en">A start screen with seven big buttons for people who find a normal computer too complicated.</p>
+<figure lang="de"><img src="start-de.png" width="1280" height="720" alt="Startbild mit Uhr, Wetter und den Knöpfen GMX, WhatsApp, Gemini, Internet, YouTube, Fotos und Optionen"><figcaption>Das Startbild auf Deutsch. Uhrzeit und Wetter sind Beispielwerte.</figcaption></figure>
+<figure lang="en"><img src="start-en.png" width="1280" height="720" alt="Start screen with clock, weather and the buttons Gmail, WhatsApp, Gemini, Internet, YouTube, Photos and Settings"><figcaption>The start screen in English. Time and weather are sample values.</figcaption></figure>
+
+<h2><span lang="de">So benutzt du es</span><span lang="en">How to use it</span></h2>
+<div lang="de">
+<p>Nach dem Anmelden füllt der Launcher den ganzen Bildschirm. Leiste und Menü von Linux Mint sind nicht mehr zu sehen. Ein Klick auf einen Knopf öffnet das Programm, oben bleibt eine Leiste mit „Start“, „Zurück“, Tastatur und Lautstärke stehen. „Start“ schließt das Programm und führt zum Startbild zurück.</p>
+<ul>
+<li><strong>Mail, WhatsApp, Gemini und Internet</strong> öffnen sich im Browser, ohne Tabs und Adresszeile.</li>
+<li><strong>YouTube</strong> hat eine eigene Suche mit Themenknöpfen und einen eigenen Player.</li>
+<li><strong>Fotos</strong> zeigt die Bilder aus dem Bilder-Ordner, die neuesten zuerst.</li>
+<li><strong>Wetter</strong> fragt beim ersten Mal nach der Stadt.</li>
+<li><strong>Optionen</strong>: Lautstärke, Tastatur, Maus, Helligkeit und Sprache (Deutsch, Englisch oder Russisch).</li>
+</ul>
+<p>Wird die Maus abgezogen, erscheint eine große Meldung, bis sie wieder da ist. Heraus kommt man nur mit <kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>F12</kbd>.</p>
+</div>
+<div lang="en">
+<p>After login the launcher fills the whole screen. The Linux Mint panel and menu are out of sight. Clicking a button opens the program, and a bar with "Home", "Back", keyboard and volume stays at the top. "Home" closes the program and returns to the start screen.</p>
+<ul>
+<li><strong>Mail, WhatsApp, Gemini and Internet</strong> open in the browser, without tabs or address bar.</li>
+<li><strong>YouTube</strong> has its own search with topic buttons and its own player.</li>
+<li><strong>Photos</strong> shows the images from the Pictures folder, newest first.</li>
+<li><strong>Weather</strong> asks for your town the first time.</li>
+<li><strong>Settings</strong>: volume, keyboard, mouse, brightness and language (German, English or Russian).</li>
+</ul>
+<p>If the mouse is unplugged, a large message appears until it is back. The only way out is <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F12</kbd>.</p>
+</div>
+<div class="bilder">
+<figure lang="de"><img src="wetter-de.png" width="1280" height="720" alt="Wetterseite mit Temperatur, Stunden und sechs Tagen"><figcaption>Wetter (Beispielwerte)</figcaption></figure>
+<figure lang="de"><img src="einstellungen-de.png" width="1280" height="720" alt="Optionen für Lautstärke, Tastatur, Maus, Helligkeit und Sprache"><figcaption>Optionen</figcaption></figure>
+<figure lang="en"><img src="wetter-en.png" width="1280" height="720" alt="Weather page with temperature, hours and six days"><figcaption>Weather (sample values)</figcaption></figure>
+<figure lang="en"><img src="einstellungen-en.png" width="1280" height="720" alt="Settings for volume, keyboard, mouse, brightness and language"><figcaption>Settings</figcaption></figure>
+</div>
+
+<h2><span lang="de">Einrichten und anpassen</span><span lang="en">Setting it up and customising it</span></h2>
+<div lang="de">
+<p>Im Programmordner <code>bash installieren.sh</code> ausführen und den Computer neu starten. Das Skript installiert die nötigen Pakete, fragt nach der Stadt und trägt den Launcher in den Autostart ein. <code>bash entfernen.sh</code> macht das wieder rückgängig, die installierten Pakete bleiben.</p>
+<p>Es fragt auch, ob der Computer ohne Passwort starten soll. Ohne ein ausdrückliches Ja ändert sich am Passwort nichts.</p>
+<p>Welche Seiten sich öffnen, steht in <code>~/.config/launcher-linux/einstellungen.json</code>. Dort lassen sich auch Browser, Tastaturen, Stadt und YouTube-Themen ändern. Zu jeder Sprache gibt es passende Startwerte:</p>
+<table><tr><th></th><th>Mail</th><th>Tastaturen</th></tr>
+<tr><td>Deutsch</td><td>GMX</td><td>Deutsch, Englisch</td></tr><tr><td>Englisch</td><td>Gmail</td><td>Englisch (US), Englisch (GB)</td></tr><tr><td>Russisch</td><td>Mail.ru</td><td>Russisch, Deutsch, Englisch</td></tr></table>
+</div>
+<div lang="en">
+<p>Run <code>bash installieren.sh</code> in the program folder and restart the computer. The script installs the required packages, asks for your town and adds the launcher to autostart. <code>bash entfernen.sh</code> undoes this; the installed packages stay.</p>
+<p>It also asks whether the computer should start without a password. Unless you clearly say yes, nothing about the password changes.</p>
+<p>The pages to open are listed in <code>~/.config/launcher-linux/einstellungen.json</code>. You can also change the browser, keyboards, town and YouTube topics there. Each language comes with suitable defaults:</p>
+<table><tr><th></th><th>Mail</th><th>Keyboards</th></tr>
+<tr><td>German</td><td>GMX</td><td>German, English</td></tr><tr><td>English</td><td>Gmail</td><td>English (US), English (UK)</td></tr><tr><td>Russian</td><td>Mail.ru</td><td>Russian, German, English</td></tr></table>
+</div>
+
+<h2><span lang="de">Wie es funktioniert</span><span lang="en">How it works</span></h2>
+<div lang="de">
+<p>Der Launcher ist in Python mit GTK 3 geschrieben. Die Oberfläche ist für 1920 × 1080 gezeichnet und wird auf andere Bildschirme umgerechnet.</p>
+<ul>
+<li>Beim Start blendet er die Mint-Leiste aus und schaltet Tastenkürzel ab, mit denen man versehentlich woanders landen könnte. Die alten Werte merkt er sich und stellt sie beim Beenden wieder her.</li>
+<li>Über X11 beobachtet er die Fenster: Ein neues wird groß gemacht, und ist das letzte zu, kommt das Startbild wieder.</li>
+<li>Bei Firefox legt er ein eigenes Profil ohne Tabs und Adresszeile an. Chrome und verwandte Browser öffnen die Seite als App-Fenster.</li>
+<li>YouTube sucht er mit yt-dlp und spielt mit mpv ab.</li>
+<li>Stürzt er ab, startet er neu, höchstens fünfmal. Danach stellt er den normalen Schreibtisch wieder her.</li>
+</ul>
+</div>
+<div lang="en">
+<p>The launcher is written in Python with GTK 3. The interface is drawn for 1920 × 1080 and scaled to other screens.</p>
+<ul>
+<li>On start it hides the Mint panel and switches off shortcuts that could take you somewhere by accident. It remembers the old values and restores them when it quits.</li>
+<li>It watches the windows through X11: a new one is maximised, and when the last one closes, the start screen returns.</li>
+<li>For Firefox it creates a separate profile without tabs or address bar. Chrome and related browsers open the page as an app window.</li>
+<li>YouTube is searched with yt-dlp and played with mpv.</li>
+<li>If it crashes it starts again, up to five times. After that it restores the normal desktop.</li>
+</ul>
+</div>
+
+<h2><span lang="de">Voraussetzungen</span><span lang="en">Requirements</span></h2>
+<p lang="de">Gedacht ist er für Linux Mint mit der Cinnamon-Oberfläche und einer X11-Sitzung. Mit Wayland läuft er nicht. Einen öffentlichen Download gibt es noch nicht.</p>
+<p lang="en">It is meant for Linux Mint with the Cinnamon desktop and an X11 session. It does not run on Wayland. There is no public download yet.</p>
+
+<h2><span lang="de">Datenschutz und Grenzen</span><span lang="en">Privacy and limits</span></h2>
+<ul lang="de">
+<li>Der Launcher hat keinen eigenen Server. Einstellungen und die sechs zuletzt gesehenen Videos liegen nur auf dem Computer.</li>
+<li>Für das Wetter gehen Ortsname oder Koordinaten an open-meteo.com. Suchwörter und Videos laufen über YouTube. Für die geöffneten Seiten gelten die Regeln der jeweiligen Anbieter.</li>
+<li>Das eigene Firefox-Profil übernimmt beim ersten Mal Cookies und gespeicherte Anmeldungen aus dem normalen Profil, auf demselben Computer.</li>
+<li>Startet der Computer ohne Passwort, kann jeder, der an ihn herankommt, Mail und WhatsApp öffnen. Das passt höchstens zu einem Gerät, das zu Hause steht.</li>
+<li>Er ist eine Vereinfachung, keine Kindersicherung: Im Browser ist das ganze Internet erreichbar.</li>
+<li>Ändert YouTube etwas, kann das Abspielen ausfallen, bis yt-dlp sich erneuert hat.</li>
+</ul>
+<ul lang="en">
+<li>The launcher has no server of its own. Settings and the six most recently watched videos stay on the computer.</li>
+<li>For the weather, the town name or its coordinates are sent to open-meteo.com. Search words and videos go through YouTube. The pages you open follow the rules of their providers.</li>
+<li>The separate Firefox profile copies cookies and saved logins from the normal profile the first time, on the same computer.</li>
+<li>If the computer starts without a password, anyone who gets to it can open mail and WhatsApp. That only suits a device that stays at home, if at all.</li>
+<li>It is a simplification, not parental control: the whole internet can be reached in the browser.</li>
+<li>When YouTube changes something, playback may fail until yt-dlp has updated itself.</li>
+</ul>
+</main>
+<script src="../seite/seite.js"></script>
+</body>
+</html>

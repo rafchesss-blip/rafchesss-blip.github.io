@@ -1,8 +1,8 @@
 // Macht die App offline nutzbar. Bei jeder Änderung die Nummer in CACHE erhöhen, sonst kommt sie nicht an.
 // Bücher liegen in IndexedDB, nicht hier.
-const CACHE = 'leseregal-3', VENDOR = 'leseregal-pdfjs-5.7.284';
-const APP = ['./', 'style.css', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-192.png',
-  ...['app', 'state', 'db', 'ui', 'pdf', 'reader', 'flip', 'flipgl', 'ink', 'stats'].map(n => 'js/' + n + '.js')];
+const CACHE = 'leseregal-4', VENDOR = 'leseregal-pdfjs-5.7.284';
+const APP = ['./', 'style.css', 'manifest.webmanifest', 'manifest.en.webmanifest', 'icon.svg', 'icon-180.png', 'icon-192.png',
+  ...['app', 'sprache', 'state', 'db', 'ui', 'pdf', 'reader', 'flip', 'flipgl', 'ink', 'stats'].map(n => 'js/' + n + '.js')];
 const LIB = ['vendor/pdf.min.mjs', 'vendor/pdf.worker.min.mjs',
   'vendor/iccs/CGATS001Compat-v2-micro.icc',
   'vendor/standard_fonts/FoxitDingbats.pfb',

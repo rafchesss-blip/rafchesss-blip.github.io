@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mikrofon-Tuner</title>
+<meta name="title-de" content="Mikrofon-Tuner: besserer Klang für jedes Programm"><meta name="title-en" content="Microphone Tuner: better sound for every program">
+<link rel="stylesheet" href="../seite/seite.css">
+</head>
+<body>
+<header><a href="../#projekt/mikrofon-tuner"><span lang="de">← Projekte</span><span lang="en">← Projects</span></a>
+<button data-l="de" aria-pressed="true">DE</button><button data-l="en" aria-pressed="false">EN</button></header>
+<main>
+<h1><span lang="de">Mikrofon-Tuner</span><span lang="en">Microphone Tuner</span></h1>
+<p class="lead" lang="de">Ein Linux-Programm, das dein Mikrofon einmisst und den verbesserten Klang als eigenes Mikrofon für alle Programme bereitstellt.</p>
+<p class="lead" lang="en">A Linux program that measures your microphone and offers the improved sound as a separate microphone to every program.</p>
+<figure lang="de"><img src="fenster-de.png" width="720" height="1330" alt="Fenster mit Schaltern, Klangspektrum, Knopf zum automatischen Einstellen und Reglern"><figcaption>Das Fenster mit einem künstlichen Testton statt einer echten Aufnahme. Das Tuning ist hier ausgeschaltet.</figcaption></figure>
+<figure lang="en"><img src="fenster-en.png" width="720" height="1330" alt="Window with switches, sound spectrum, a button for automatic adjustment and sliders"><figcaption>The window with an artificial test tone instead of a real recording. Tuning is switched off here.</figcaption></figure>
+
+<h2><span lang="de">So benutzt du es</span><span lang="en">How to use it</span></h2>
+<div lang="de">
+<ol>
+<li>Oben das Mikrofon auswählen.</li>
+<li>„Automatisch einstellen“ drücken und den Ansagen folgen: normal sprechen, kurz still sein, noch einmal sprechen. Das dauert etwa eine halbe Minute.</li>
+<li>„Tuning einschalten“. Danach gibt es das „Getunte Mikrofon“. Es ist sofort das Standardmikrofon, auch nach einem Neustart.</li>
+<li>Mit „Probe aufnehmen“ beide Fassungen anhören und vergleichen.</li>
+</ol>
+<p>Wer mag, stellt mit den Reglern nach. Beim Ausschalten kommt das vorige Standardmikrofon zurück. Die Sprache wechselst du oben links.</p>
+<h3>Besondere Schalter</h3>
+<ul>
+<li><strong>ASMR</strong> holt Flüstern und leise Geräusche nah heran. Das Einmessen dauert hier gut anderthalb Minuten, weil das Programm auch das Rauschen des Mikrofons lernt.</li>
+<li><strong>Stimme isolieren</strong> filtert laute Geräusche im Hintergrund.</li>
+<li><strong>Nur ganz nah</strong> lässt nur durch, was etwa 5 cm vor dem Mikrofon passiert.</li>
+</ul>
+</div>
+<div lang="en">
+<ol>
+<li>Choose the microphone at the top.</li>
+<li>Press "Adjust automatically" and follow the prompts: speak normally, be quiet for a moment, speak again. This takes about half a minute.</li>
+<li>"Turn tuning on". You now have a "Tuned microphone". It becomes the default microphone right away, even after a restart.</li>
+<li>Use "Record a sample" to listen to both versions and compare them.</li>
+</ol>
+<p>You can fine-tune the result with the sliders. Switching tuning off brings back the previous default microphone. Change the language at the top left.</p>
+<h3>Special switches</h3>
+<ul>
+<li><strong>ASMR</strong> brings whispering and quiet sounds up close. Measuring takes a good minute and a half here because the program also learns the noise of the microphone.</li>
+<li><strong>Isolate voice</strong> filters out loud sounds in the background.</li>
+<li><strong>Only very close</strong> only lets through what happens about 5 cm from the microphone.</li>
+</ul>
+</div>
+
+<h2><span lang="de">Wie es funktioniert</span><span lang="en">How it works</span></h2>
+<div lang="de">
+<p>Das Programm vergleicht die stille und die gesprochene Aufnahme. Daraus berechnet es, wie laut die Stimme ist, wie weit sie über dem Rauschen liegt und wo ihr Klang von einem durchschnittlichen Sprachspektrum abweicht. Diese Abweichung gleicht es nur zur Hälfte aus, sonst klingt es künstlich.</p>
+<p>Der Ton läuft dann nacheinander durch diese Filter:</p>
+<ol>
+<li>Hochpass gegen Rumpeln</li><li>Verstärkung</li><li>Rauschsperre für Sprechpausen</li><li>fünf Klangregler von Wärme bis Höhen</li><li>Kompressor, der Lautstärken ausgleicht</li><li>Begrenzer gegen Übersteuern</li>
+</ol>
+<p>Im ASMR-Modus kommt davor ein eigener, in C geschriebener Entrauscher. Er senkt nur ab, was so leise ist wie das gelernte Rauschen. „Stimme isolieren“ nutzt die Rauschunterdrückung aus WebRTC.</p>
+<p>Die Filter laufen in PipeWire, dem Tonsystem vieler Linux-Systeme, als kleiner Dienst im Hintergrund. Deshalb kann das Fenster nach dem Einstellen zu sein. Es ist in Python mit GTK 4 geschrieben.</p>
+</div>
+<div lang="en">
+<p>The program compares the silent and the spoken recording. From these it works out how loud the voice is, how far it is above the noise and where its sound differs from an average speech spectrum. It only corrects half of that difference, because more would sound artificial.</p>
+<p>The sound then passes through these filters in order:</p>
+<ol>
+<li>high-pass against rumble</li><li>gain</li><li>noise gate for pauses</li><li>five tone controls from warmth to treble</li><li>compressor that evens out the volume</li><li>limiter against clipping</li>
+</ol>
+<p>ASMR mode adds a noise remover written in C at the front. It only turns down what is as quiet as the learned noise. "Isolate voice" uses the noise suppression from WebRTC.</p>
+<p>The filters run in PipeWire, the sound system of many Linux systems, as a small background service. That is why the window can be closed once everything is set. It is written in Python with GTK 4.</p>
+</div>
+
+<h2><span lang="de">Voraussetzungen</span><span lang="en">Requirements</span></h2>
+<p lang="de">Linux mit PipeWire, WirePlumber und systemd, dazu Python mit NumPy, GTK 4, libadwaita ab Version 1.7 und das Paket <code>zam-plugins</code>. Fehlt das Paket, sagt das Programm Bescheid. Benutzt wird es unter Ubuntu, andere Systeme sind nicht getestet. Einen öffentlichen Download gibt es noch nicht.</p>
+<p lang="en">Linux with PipeWire, WirePlumber and systemd, plus Python with NumPy, GTK 4, libadwaita 1.7 or newer and the package <code>zam-plugins</code>. If that package is missing, the program tells you. It is used on Ubuntu; other systems have not been tested. There is no public download yet.</p>
+
+<h2><span lang="de">Datenschutz und Grenzen</span><span lang="en">Privacy and limits</span></h2>
+<ul lang="de">
+<li>Alles passiert auf dem eigenen Computer, das Programm geht nicht ins Internet.</li>
+<li>Solange das Fenster offen ist, hört es für die Anzeige mit. Aufnahmen bleiben im Arbeitsspeicher und werden nie als Datei gespeichert. Gespeichert werden nur die Einstellungen und das gemessene Rauschprofil.</li>
+<li>Es stellt die Lautstärke des Mikrofons selbst nach, wenn es übersteuert.</li>
+<li>Entfernung erkennt es nur an der Lautstärke. Ein lautes Geräusch weiter weg kann bei „Nur ganz nah“ trotzdem durchkommen.</li>
+<li>Der Entrauscher im ASMR-Modus verzögert den Ton um etwa 40 Millisekunden.</li>
+<li>Aus einem halligen Raum oder einem schlechten Mikrofon wird kein Tonstudio. Näher ans Mikrofon zu gehen hilft oft mehr als jeder Regler.</li>
+</ul>
+<ul lang="en">
+<li>Everything happens on your own computer; the program does not use the internet.</li>
+<li>While the window is open it listens in order to draw the display. Recordings stay in memory and are never saved as a file. Only the settings and the measured noise profile are saved.</li>
+<li>It adjusts the microphone volume itself when the sound is clipping.</li>
+<li>It can only judge distance by loudness. With "Only very close", a loud sound further away can still get through.</li>
+<li>The noise remover in ASMR mode delays the sound by about 40 milliseconds.</li>
+<li>It will not turn an echoing room or a poor microphone into a studio. Moving closer to the microphone often helps more than any slider.</li>
+</ul>
+</main>
+<script src="../seite/seite.js"></script>
+</body>
+</html>

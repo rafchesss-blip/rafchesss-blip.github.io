@@ -1,3 +1,4 @@
+import { T, LOKAL, sprachwahl } from './sprache.js';
 import * as db from './db.js';
 import { $, icon, esc, nf, toast, dialog, calm } from './ui.js';
 import { app, load, saveBook, saveSet, today } from './state.js';
@@ -17,19 +18,19 @@ function bookHtml(b) {
 function renderHome() {
   const list = [...app.books.values()].sort((a, b) => (b.last || b.added) - (a.last || a.added));
   const t = today(), st = streak(app.turns);
-  $('#today').innerHTML = `<span>${t.goal ? `Heute <strong>${t.have} von ${t.goal} ${t.unit}</strong>` : `Heute <strong>${t.pages} ${t.pages === 1 ? 'Seite' : 'Seiten'}</strong> gelesen`}</span>
+  $('#today').innerHTML = `<span>${t.goal ? `${T('Heute', 'Today')} <strong>${t.have} ${T('von', 'of')} ${t.goal} ${t.unit}</strong>` : T(`Heute <strong>${t.pages} ${t.pages === 1 ? 'Seite' : 'Seiten'}</strong> gelesen`, `<strong>${t.pages} ${t.pages === 1 ? 'page' : 'pages'}</strong> read today`)}</span>
     ${t.goal ? `<span class="track"><i style="width:${Math.min(100, t.have / t.goal * 100)}%"></i></span>` : ''}
-    <span>${t.goal && t.have >= t.goal ? 'Geschafft!' : st > 1 ? st + ' Tage in Folge' : 'Ziel ändern'}</span>`;
+    <span>${t.goal && t.have >= t.goal ? T('Geschafft!', 'Done!') : st > 1 ? st + T(' Tage in Folge', ' days in a row') : T('Ziel ändern', 'Change goal')}</span>`;
   $('#shelf').innerHTML = list.map(b => {
     const left = timeLeft(b, app.turns), g = bookGoal(b, app.turns);
-    const info = b.finished ? 'Ausgelesen' : g && !g.over ? `Heute ${g.done} von ${g.perDay} Seiten` : left ? 'Noch ' + duration(left) : `${nf(b.pages)} Seiten`;
-    return `<div class="place" data-id="${b.id}"><button class="stand" aria-label="${esc(b.title)} öffnen, ${percent(b)} Prozent gelesen">${bookHtml(b)}</button>
-      <div class="tag"><div><strong>${esc(b.title)}</strong><span>${info}</span></div><button class="more" aria-label="Mehr zu ${esc(b.title)}">${icon('more')}</button></div></div>`;
-  }).join('') || `<div class="emptyshelf"><button class="ghost" id="ghost">${icon('plus')}<span>PDF hinzufügen</span></button>
-    <p>Dein Regal ist noch leer. Hol dir ein PDF aus der Dateien-App. Es bleibt auf deinem Gerät und wird nirgends hochgeladen.</p></div>`;
+    const info = b.finished ? T('Ausgelesen', 'Finished') : g && !g.over ? T(`Heute ${g.done} von ${g.perDay} Seiten`, `Today ${g.done} of ${g.perDay} pages`) : left ? T(`Noch ${duration(left)}`, `${duration(left)} left`) : T(`${nf(b.pages)} Seiten`, `${nf(b.pages)} pages`);
+    return `<div class="place" data-id="${b.id}"><button class="stand" aria-label="${T(`${esc(b.title)} öffnen, ${percent(b)} Prozent gelesen`, `Open ${esc(b.title)}, ${percent(b)} percent read`)}">${bookHtml(b)}</button>
+      <div class="tag"><div><strong>${esc(b.title)}</strong><span>${info}</span></div><button class="more" aria-label="${T('Mehr zu', 'More about')} ${esc(b.title)}">${icon('more')}</button></div></div>`;
+  }).join('') || `<div class="emptyshelf"><button class="ghost" id="ghost">${icon('plus')}<span>${T('PDF hinzufügen', 'Add PDF')}</span></button>
+    <p>${T('Dein Regal ist noch leer. Hol dir ein PDF aus der Dateien-App. Es bleibt auf deinem Gerät und wird nirgends hochgeladen.', 'Your shelf is still empty. Pick a PDF from your files. It stays on your device and is not uploaded anywhere.')}</p></div>`;
   const installed = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
   const ipad = 'standalone' in navigator;
-  if (ipad && !installed && !app.set.hintSeen) $('#shelf').insertAdjacentHTML('afterbegin', `<div class="hint"><p><strong>Leg die App zuerst auf den Home-Bildschirm.</strong> Tippe in Safari auf Teilen, dann auf „Zum Home-Bildschirm“, und öffne sie von dort. Die App dort hat ihr eigenes Regal, und Safari löscht deine Bücher dann nicht nach ein paar Wochen Pause.</p><button class="btn" id="hintOk">Verstanden</button></div>`);
+  if (ipad && !installed && !app.set.hintSeen) $('#shelf').insertAdjacentHTML('afterbegin', `<div class="hint"><p><strong>${T('Leg die App zuerst auf den Home-Bildschirm.', 'Add the app to the Home Screen first.')}</strong> ${T('Tippe in Safari auf Teilen, dann auf „Zum Home-Bildschirm“, und öffne sie von dort. Die App dort hat ihr eigenes Regal, und Safari löscht deine Bücher dann nicht nach ein paar Wochen Pause.', 'In Safari, tap Share, then “Add to Home Screen”, and open it from there. The app there has its own shelf, and Safari will not delete your books after a few weeks without reading.')}</p><button class="btn" id="hintOk">${T('Verstanden', 'Got it')}</button></div>`);
 }
 $('#shelf').addEventListener('click', e => {
   if (e.target.closest('#ghost')) return $('#file').click();
@@ -77,12 +78,12 @@ async function openBook(b, stand) {
     const [ok] = await Promise.all([reader.open(b, askPassword(b.title), onClosed), anim]);
     if (ok) {
       $('#home').hidden = true;
-      if (!app.set.tipSeen) { app.set.tipSeen = true; saveSet(); toast('Rechts tippen blättert weiter, links zurück. In die Mitte tippen öffnet das Menü.', 6500); }
+      if (!app.set.tipSeen) { app.set.tipSeen = true; saveSet(); toast(T('Rechts tippen blättert weiter, links zurück. In die Mitte tippen öffnet das Menü.', 'Tap right to turn the page, left to go back. Tap the middle to open the menu.'), 6500); }
     }
   } catch (e) {
     console.error(e);
     await anim;
-    toast(`„${b.title}“ lässt sich nicht öffnen. Lösche das Buch und füge das PDF neu hinzu.`, 6000);
+    toast(T(`„${b.title}“ lässt sich nicht öffnen. Lösche das Buch und füge das PDF neu hinzu.`, `“${b.title}” cannot be opened. Delete the book and add the PDF again.`), 6000);
   }
   if (!z.hidden) { await z.animate({ opacity: [1, 0] }, { duration: 220 }).finished; z.hidden = true; z.innerHTML = ''; z.getAnimations().forEach(a => a.cancel()); }
   opening = false;
@@ -90,9 +91,9 @@ async function openBook(b, stand) {
 function onClosed() { $('#home').hidden = false; renderHome(); countRest(); }
 
 const askPassword = title => async wrong => {
-  const v = await dialog(`<h2>Passwort nötig</h2><p>${wrong ? 'Das Passwort war falsch. ' : ''}„${esc(title)}“ ist geschützt.</p>
-    <input type="password" id="pw" aria-label="Passwort" autocomplete="off">
-    <div class="row"><button class="btn" type="button" id="no">Abbrechen</button><button class="btn primary" value="ok">Öffnen</button></div>`,
+  const v = await dialog(`<h2>${T('Passwort nötig', 'Password required')}</h2><p>${wrong ? T('Das Passwort war falsch. ', 'The password was wrong. ') : ''}${T(`„${esc(title)}“ ist geschützt.`, `“${esc(title)}” is protected.`)}</p>
+    <input type="password" id="pw" aria-label="${T('Passwort', 'Password')}" autocomplete="off">
+    <div class="row"><button class="btn" type="button" id="no">${T('Abbrechen', 'Cancel')}</button><button class="btn primary" value="ok">${T('Öffnen', 'Open')}</button></div>`,
     d => { d.querySelector('#no').onclick = () => d.close(''); d.querySelector('#pw').focus(); });
   return v === 'ok' ? $('#pw').value : '';
 };
@@ -115,14 +116,14 @@ function coverColor(canvas) {
   return { color: `rgb(${rgb})`, light: lum > 140 };
 }
 async function addFile(file) {
-  const title = file.name.replace(/\.pdf$/i, '').replace(/_+/g, ' ').trim() || 'Ohne Titel';
+  const title = file.name.replace(/\.pdf$/i, '').replace(/_+/g, ' ').trim() || T('Ohne Titel', 'Untitled');
   const buf = await file.arrayBuffer(), id = await bookId(buf);
-  if (app.books.has(id)) return toast(`„${app.books.get(id).title}“ steht schon im Regal.`);
+  if (app.books.has(id)) return toast(T(`„${app.books.get(id).title}“ steht schon im Regal.`, `“${app.books.get(id).title}” is already on the shelf.`));
   let asked = false;
   const ask = askPassword(title);
   let pdf;
   try { pdf = await openPdf(buf.slice(0), { ask: w => { asked = true; return ask(w); } }); }
-  catch (e) { console.error(e); return asked ? undefined : toast(`„${title}“ ist kein lesbares PDF.`, 5000); }
+  catch (e) { console.error(e); return asked ? undefined : toast(T(`„${title}“ ist kein lesbares PDF.`, `“${title}” is not a readable PDF.`), 5000); }
   try {
     const mid = (await pdf.getPage(Math.min(3, pdf.numPages))).getViewport({ scale: 1 });
     const one = (await pdf.getPage(1)).getViewport({ scale: 1 }), ca = one.width / one.height;
@@ -138,7 +139,7 @@ async function addFile(file) {
     return true;
   } catch (e) {
     console.error(e); await db.del('files', id).catch(() => {});
-    toast(e?.name === 'QuotaExceededError' ? `Für „${title}“ ist kein Platz mehr frei. Lösche ein Buch und versuch es noch einmal.` : `„${title}“ konnte nicht gespeichert werden.`, 6000);
+    toast(e?.name === 'QuotaExceededError' ? T(`Für „${title}“ ist kein Platz mehr frei. Lösche ein Buch und versuch es noch einmal.`, `There is no space left for “${title}”. Delete a book and try again.`) : T(`„${title}“ konnte nicht gespeichert werden.`, `“${title}” could not be saved.`), 6000);
   } finally { pdf.shut(); }
 }
 let adding = Promise.resolve();
@@ -150,9 +151,9 @@ function addFiles(files) {
     navigator.storage?.persist?.().catch(() => {});
     let n = 0;
     for (const [i, f] of files.entries()) {
-      toast(files.length > 1 ? `Buch ${i + 1} von ${files.length} kommt ins Regal …` : 'Buch kommt ins Regal …', 60000);
-      try { const r = await addFile(f); if (r) { n++; toast(n > 1 ? `${n} Bücher hinzugefügt.` : 'Buch hinzugefügt.'); } else if (r === undefined && $('#toast').textContent.endsWith('…')) toast('Nicht hinzugefügt.'); }
-      catch (e) { console.error(e); toast(`„${f.name}“ konnte nicht gelesen werden.`, 5000); }
+      toast(files.length > 1 ? T(`Buch ${i + 1} von ${files.length} kommt ins Regal …`, `Adding book ${i + 1} of ${files.length} …`) : T('Buch kommt ins Regal …', 'Adding book …'), 60000);
+      try { const r = await addFile(f); if (r) { n++; toast(n > 1 ? T(`${n} Bücher hinzugefügt.`, `${n} books added.`) : T('Buch hinzugefügt.', 'Book added.')); } else if (r === undefined && $('#toast').textContent.endsWith('…')) toast(T('Nicht hinzugefügt.', 'Not added.')); }
+      catch (e) { console.error(e); toast(T(`„${f.name}“ konnte nicht gelesen werden.`, `“${f.name}” could not be read.`), 5000); }
     }
     $('#btnAdd').disabled = false;
     countRest();
@@ -176,8 +177,8 @@ async function countRest() {
   }
   counting = false;
 }
-$('#btnAdd').innerHTML = icon('plus') + '<span>PDF hinzufügen</span>';
-$('#btnStats').innerHTML = icon('chart') + '<span>Statistik</span>';
+$('#btnAdd').innerHTML = icon('plus') + `<span>${T('PDF hinzufügen', 'Add PDF')}</span>`;
+$('#btnStats').innerHTML = icon('chart') + `<span>${T('Statistik', 'Statistics')}</span>`;
 $('#btnAdd').onclick = () => $('#file').click();
 $('#file').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
 addEventListener('dragover', e => e.preventDefault());
@@ -186,9 +187,10 @@ addEventListener('drop', e => { e.preventDefault(); if (!reader.isOpen()) addFil
 /* ---------- Ziele und Buchdetails ---------- */
 $('#today').onclick = async () => {
   const g = { ...app.set.goal };
-  const html = () => `<h2>Dein Tagesziel</h2><div class="seg">${[['pages', 'Seiten'], ['minutes', 'Minuten'], ['none', 'Kein Ziel']].map(([k, t]) => `<button type="button" data-k="${k}" aria-pressed="${g.type === k}">${t}</button>`).join('')}</div>
-    ${g.type === 'none' ? '' : `<div class="stepper"><button type="button" data-d="-1" aria-label="1 weniger">−</button><input inputmode="numeric" maxlength="3" autocomplete="off" aria-label="Tagesziel" value="${g.n}"><button type="button" data-d="1" aria-label="1 mehr">+</button><span>${g.type === 'pages' ? 'Seiten' : 'Minuten'} am Tag</span></div>`}
-    <div class="row"><button class="btn" value="">Abbrechen</button><button class="btn primary" value="ok">Ziel speichern</button></div>`;
+  const html = () => `<h2>${T('Dein Tagesziel', 'Your daily goal')}</h2><div class="seg">${[['pages', T('Seiten', 'Pages')], ['minutes', T('Minuten', 'Minutes')], ['none', T('Kein Ziel', 'No goal')]].map(([k, t]) => `<button type="button" data-k="${k}" aria-pressed="${g.type === k}">${t}</button>`).join('')}</div>
+    ${g.type === 'none' ? '' : `<div class="stepper"><button type="button" data-d="-1" aria-label="${T('1 weniger', '1 less')}">−</button><input inputmode="numeric" maxlength="3" autocomplete="off" aria-label="${T('Tagesziel', 'Daily goal')}" value="${g.n}"><button type="button" data-d="1" aria-label="${T('1 mehr', '1 more')}">+</button><span>${g.type === 'pages' ? T('Seiten', 'pages') : T('Minuten', 'minutes')} ${T('am Tag', 'a day')}</span></div>`}
+    ${sprachwahl()}
+    <div class="row"><button class="btn" value="">${T('Abbrechen', 'Cancel')}</button><button class="btn primary" value="ok">${T('Ziel speichern', 'Save goal')}</button></div>`;
   const v = await dialog(html(), d => {
     const f = d.querySelector('form');
     f.addEventListener('click', e => {
@@ -206,27 +208,28 @@ $('#today').onclick = async () => {
   });
   if (v === 'ok') { app.set.goal = g; saveSet(); renderHome(); }
 };
+const proTagText = n => T(`Dafür brauchst du ${n} ${n === 1 ? 'Seite' : 'Seiten'} am Tag.`, `That takes ${n} ${n === 1 ? 'page' : 'pages'} a day.`);
 async function bookSheet(b) {
   const mine = app.turns.filter(t => t.book === b.id), s = sum(mine), v = wpm(mine), left = timeLeft(b, app.turns), g = bookGoal(b, app.turns);
   const row = (k, val) => `<div><dt>${k}</dt><dd>${val}</dd></div>`;
   const r = await dialog(`<h2>${esc(b.title)}</h2><dl>
-      ${row('Gelesen', `${percent(b)} %, Seite ${b.page} von ${b.pages}`)}${row('Lesezeit', duration(s.ms))}
-      ${row('Tempo', v ? nf(v) + ' Wörter pro Minute' : 'Noch nicht gemessen')}${left ? row('Noch etwa', duration(left)) : ''}
-      ${b.words.length === b.pages ? row('Länge', nf(b.words.reduce((a, n) => a + n, 0)) + ' Wörter') : ''}</dl>
-    <label>Titel<input id="ti" value="${esc(b.title)}" autocomplete="off"></label>
-    <label>Fertig lesen bis<input id="due" type="date" min="${dayKey()}" value="${b.due || ''}"></label>
-    <p id="per">${g ? g.over ? 'Das Datum ist vorbei. Wähl ein neues.' : `Dafür brauchst du ${g.perDay} Seiten am Tag.` : 'Mit einem Datum rechnet die App aus, wie viele Seiten du am Tag brauchst.'}</p>
-    <div class="row"><button class="btn danger" value="del">Löschen</button><button class="btn" value="again">Von vorn beginnen</button><button class="btn primary" value="ok">Speichern</button></div>`, d => {
+      ${row(T('Gelesen', 'Read'), T(`${percent(b)} %, Seite ${b.page} von ${b.pages}`, `${percent(b)}%, page ${b.page} of ${b.pages}`))}${row(T('Lesezeit', 'Reading time'), duration(s.ms))}
+      ${row(T('Tempo', 'Speed'), v ? nf(v) + ' ' + T('Wörter pro Minute', 'words per minute') : T('Noch nicht gemessen', 'Not measured yet'))}${left ? row(T('Noch etwa', 'Time left, about'), duration(left)) : ''}
+      ${b.words.length === b.pages ? row(T('Länge', 'Length'), nf(b.words.reduce((a, n) => a + n, 0)) + T(' Wörter', ' words')) : ''}</dl>
+    <label>${T('Titel', 'Title')}<input id="ti" value="${esc(b.title)}" autocomplete="off"></label>
+    <label>${T('Fertig lesen bis', 'Finish reading by')}<input id="due" type="date" min="${dayKey()}" value="${b.due || ''}"></label>
+    <p id="per">${g ? g.over ? T('Das Datum ist vorbei. Wähl ein neues.', 'The date has passed. Choose a new one.') : proTagText(g.perDay) : T('Mit einem Datum rechnet die App aus, wie viele Seiten du am Tag brauchst.', 'With a date, the app works out how many pages a day you need.')}</p>
+    <div class="row"><button class="btn danger" value="del">${T('Löschen', 'Delete')}</button><button class="btn" value="again">${T('Von vorn beginnen', 'Start over')}</button><button class="btn primary" value="ok">${T('Speichern', 'Save')}</button></div>`, d => {
     d.querySelector('#due').onchange = e => {
       const n = e.target.value && bookGoal({ ...b, due: e.target.value }, app.turns);
-      d.querySelector('#per').textContent = !n ? 'Kein Zieldatum.' : n.over ? 'Das Datum ist vorbei. Wähl ein neues.' : `Dafür brauchst du ${n.perDay} Seiten am Tag.`;
+      d.querySelector('#per').textContent = !n ? T('Kein Zieldatum.', 'No target date.') : n.over ? T('Das Datum ist vorbei. Wähl ein neues.', 'The date has passed. Choose a new one.') : proTagText(n.perDay);
     };
   });
   if (r === 'ok') { b.title = $('#ti').value.trim() || b.title; b.due = $('#due').value || null; await saveBook(b); }
-  if (r === 'again') { b.page = 1; b.finished = null; b.carry = null; b.dayStart = null; await saveBook(b); toast('Das Buch beginnt wieder auf Seite 1.'); }
+  if (r === 'again') { b.page = 1; b.finished = null; b.carry = null; b.dayStart = null; await saveBook(b); toast(T('Das Buch beginnt wieder auf Seite 1.', 'The book starts at page 1 again.')); }
   if (r === 'del') {
-    const y = await dialog(`<h2>Buch löschen?</h2><p>„${esc(b.title)}“ verschwindet mit allen Lesezeichen und Zeichnungen aus dem Regal. Deine Lesestatistik bleibt.</p>
-      <div class="row"><button class="btn" value="">Behalten</button><button class="btn danger" value="yes">Löschen</button></div>`);
+    const y = await dialog(`<h2>${T('Buch löschen?', 'Delete book?')}</h2><p>${T(`„${esc(b.title)}“ verschwindet mit allen Lesezeichen und Zeichnungen aus dem Regal. Deine Lesestatistik bleibt.`, `“${esc(b.title)}” disappears from the shelf with all bookmarks and drawings. Your reading statistics stay.`)}</p>
+      <div class="row"><button class="btn" value="">${T('Behalten', 'Keep')}</button><button class="btn danger" value="yes">${T('Löschen', 'Delete')}</button></div>`);
     if (y === 'yes') { app.books.delete(b.id); await db.removeBook(b.id); }
   }
   renderHome();
@@ -234,7 +237,8 @@ async function bookSheet(b) {
 
 /* ---------- Statistik ---------- */
 let measure = 'pages';
-const MEASURES = { pages: ['Seiten', s => s.pages], minutes: ['Minuten', s => Math.round(s.ms / 60000)], words: ['Wörter', s => s.words] };
+const MEASURES = { pages: [T('Seiten', 'Pages'), s => s.pages], minutes: [T('Minuten', 'Minutes'), s => Math.round(s.ms / 60000)], words: [T('Wörter', 'Words'), s => s.words] };
+const proTag = unit => T(`${unit} pro Tag, Werte stehen in der Tabelle unten`, `${unit} per day, values are in the table below`), UNGEMESSEN = T('nicht gemessen', 'not measured');  // in chart() ist T der obere Rand
 function niceMax(v) { if (v <= 4) return 4; const p = 10 ** Math.floor(Math.log10(v)); return [1, 1.500, 2, 3, 4, 5, 8, 10].map(k => k * p).find(k => k >= v); }
 function chart(box, data, kind, unit) {
   const W = Math.max(280, box.clientWidth), H = 210, L = 46, R = 10, T = 14, B = 28, iw = W - L - R, ih = H - T - B;
@@ -252,10 +256,10 @@ function chart(box, data, kind, unit) {
     const p = data.map((d, i) => d.v == null ? null : [x(i), y(d.v), i]).filter(Boolean);
     marks = `<polyline class="ln" points="${p.map(q => q[0] + ',' + q[1]).join(' ')}"/>` + p.map(q => `<circle class="mk" data-i="${q[2]}" cx="${q[0]}" cy="${q[1]}" r="4.500"/>`).join('');
   }
-  box.innerHTML = `<output></output><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${unit} pro Tag, Werte stehen in der Tabelle unten"><g class="gr">${grid}${lab}</g>${marks}</svg>`;
+  box.innerHTML = `<output></output><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${proTag(unit)}"><g class="gr">${grid}${lab}</g>${marks}</svg>`;
   const out = box.querySelector('output');
   const pick = i => {
-    const d = data[i]; out.textContent = `${d.long}: ${d.v == null ? 'nicht gemessen' : nf(d.v) + ' ' + unit}`;
+    const d = data[i]; out.textContent = `${d.long}: ${d.v == null ? UNGEMESSEN : nf(d.v) + ' ' + unit}`;
     box.querySelectorAll('.mk').forEach(m => m.classList.toggle('on', +m.dataset.i === i));
   };
   const near = e => { const r = box.querySelector('svg').getBoundingClientRect(); pick(Math.max(0, Math.min(data.length - 1, Math.floor((e.clientX - r.left - L) / iw * data.length)))); };
@@ -266,22 +270,22 @@ function chart(box, data, kind, unit) {
 function renderStats() {
   const el = $('#stats'), days = byDay(app.turns), all = sum(app.turns), now = new Date();
   const range = Array.from({ length: 14 }, (_, i) => addDays(now, i - 13)).map(d => ({ d, t: days.get(dayKey(d)) || [] }))
-    .map(o => ({ ...o, s: sum(o.t), w: wpm(o.t), short: o.d.toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' }), long: o.d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }) }));
+    .map(o => ({ ...o, s: sum(o.t), w: wpm(o.t), short: o.d.toLocaleDateString(LOKAL, { day: 'numeric', month: 'numeric' }), long: o.d.toLocaleDateString(LOKAL, { weekday: 'long', day: 'numeric', month: 'long' }) }));
   const speed = wpm(app.turns.slice(-200)), st = streak(app.turns);
   const fact = (v, t) => `<div><strong>${v}</strong><span>${t}</span></div>`;
   const books = [...app.books.values()].map(b => ({ b, t: app.turns.filter(t => t.book === b.id) })).filter(o => o.t.length).sort((a, b) => b.b.last - a.b.last);
-  el.innerHTML = `<header class="top"><h2>Statistik</h2><button class="btn" data-a="x">Schließen</button></header>
+  el.innerHTML = `<header class="top"><h2>${T('Statistik', 'Statistics')}</h2><button class="btn" data-a="x">${T('Schließen', 'Close')}</button></header>
     ${app.turns.length ? `<div class="statbody"><div class="facts">
-      ${fact(speed ? nf(speed) : '–', 'Wörter pro Minute')}${fact(nf(all.pages), 'Seiten gelesen')}${fact(duration(all.ms), 'Lesezeit')}${fact(st, st === 1 ? 'Tag in Folge' : 'Tage in Folge')}</div>
-    <section><div class="head"><h3>${MEASURES[measure][0]} in den letzten 14 Tagen</h3><div class="seg">${Object.entries(MEASURES).map(([k, m]) => `<button data-m="${k}" aria-pressed="${k === measure}">${m[0]}</button>`).join('')}</div></div><div class="chart" id="c1"></div></section>
-    <section><h3>Lesetempo in Wörtern pro Minute</h3><div class="chart" id="c2"></div></section>
-    <section><h3>Deine Bücher</h3><div class="wide"><table><thead><tr><th>Buch</th><th>Gelesen</th><th>Lesezeit</th><th>Tempo</th></tr></thead><tbody>${books.map(({ b, t }) => `<tr><td>${esc(b.title)}</td><td>${percent(b)} %</td><td>${duration(sum(t).ms)}</td><td>${wpm(t) ? nf(wpm(t)) : '–'}</td></tr>`).join('')}</tbody></table></div></section>
-    <details><summary>Alle Tage als Tabelle</summary><div class="wide"><table><thead><tr><th>Tag</th><th>Seiten</th><th>Wörter</th><th>Lesezeit</th><th>Tempo</th></tr></thead><tbody>${[...days].sort((a, b) => a[0] < b[0] ? 1 : -1).map(([k, t]) => { const s = sum(t), v = wpm(t); return `<tr><td>${k.split('-').reverse().join('.')}</td><td>${s.pages}</td><td>${nf(s.words)}</td><td>${duration(s.ms)}</td><td>${v ? nf(v) : '–'}</td></tr>`; }).join('')}</tbody></table></div></details>
-    <p class="note">So wird gemessen: Die App zählt die Wörter auf jeder Seite und die Zeit bis zum Umblättern. Schnell durchgeblätterte Seiten zählen nicht, und wenn das iPad liegen bleibt, stoppt die Zeit irgendwann. Seiten mit weniger als 40 Wörtern und eingescannte Seiten zählen als Seite, aber nicht fürs Tempo.</p></div>`
-    : '<div class="statbody"><p class="note">Noch keine Daten. Lies ein paar Seiten, dann erscheinen hier dein Tempo und deine Lesetage.</p></div>'}`;
+      ${fact(speed ? nf(speed) : '–', T('Wörter pro Minute', 'words per minute'))}${fact(nf(all.pages), T('Seiten gelesen', 'pages read'))}${fact(duration(all.ms), T('Lesezeit', 'reading time'))}${fact(st, st === 1 ? T('Tag in Folge', 'day in a row') : T('Tage in Folge', 'days in a row'))}</div>
+    <section><div class="head"><h3>${MEASURES[measure][0]} ${T('in den letzten 14 Tagen', 'in the last 14 days')}</h3><div class="seg">${Object.entries(MEASURES).map(([k, m]) => `<button data-m="${k}" aria-pressed="${k === measure}">${m[0]}</button>`).join('')}</div></div><div class="chart" id="c1"></div></section>
+    <section><h3>${T('Lesetempo in Wörtern pro Minute', 'Reading speed in words per minute')}</h3><div class="chart" id="c2"></div></section>
+    <section><h3>${T('Deine Bücher', 'Your books')}</h3><div class="wide"><table><thead><tr><th>${T('Buch', 'Book')}</th><th>${T('Gelesen', 'Read')}</th><th>${T('Lesezeit', 'Reading time')}</th><th>${T('Tempo', 'Speed')}</th></tr></thead><tbody>${books.map(({ b, t }) => `<tr><td>${esc(b.title)}</td><td>${percent(b)} %</td><td>${duration(sum(t).ms)}</td><td>${wpm(t) ? nf(wpm(t)) : '–'}</td></tr>`).join('')}</tbody></table></div></section>
+    <details><summary>${T('Alle Tage als Tabelle', 'All days as a table')}</summary><div class="wide"><table><thead><tr><th>${T('Tag', 'Day')}</th><th>${T('Seiten', 'Pages')}</th><th>${T('Wörter', 'Words')}</th><th>${T('Lesezeit', 'Reading time')}</th><th>${T('Tempo', 'Speed')}</th></tr></thead><tbody>${[...days].sort((a, b) => a[0] < b[0] ? 1 : -1).map(([k, t]) => { const s = sum(t), v = wpm(t); return `<tr><td>${T(k.split('-').reverse().join('.'), new Date(k + 'T12:00').toLocaleDateString(LOKAL))}</td><td>${s.pages}</td><td>${nf(s.words)}</td><td>${duration(s.ms)}</td><td>${v ? nf(v) : '–'}</td></tr>`; }).join('')}</tbody></table></div></details>
+    <p class="note">${T('So wird gemessen: Die App zählt die Wörter auf jeder Seite und die Zeit bis zum Umblättern. Schnell durchgeblätterte Seiten zählen nicht, und wenn das Gerät liegen bleibt, stoppt die Zeit irgendwann. Seiten mit weniger als 40 Wörtern und eingescannte Seiten zählen als Seite, aber nicht fürs Tempo.', 'How it is measured: the app counts the words on each page and the time until you turn it. Pages you flick through quickly do not count, and if the device is left lying around, the clock stops at some point. Pages with fewer than 40 words and scanned pages count as pages, but not towards your speed.')}</p></div>`
+    : '<div class="statbody"><p class="note">' + T('Noch keine Daten. Lies ein paar Seiten, dann erscheinen hier dein Tempo und deine Lesetage.', 'No data yet. Read a few pages, then your speed and reading days appear here.') + '</p></div>'}`;
   if (!app.turns.length) return;
   chart($('#c1'), range.map(o => ({ ...o, v: MEASURES[measure][1](o.s) })), 'bar', MEASURES[measure][0]);
-  chart($('#c2'), range.map(o => ({ ...o, v: o.w || null })), 'line', 'Wörter pro Minute');
+  chart($('#c2'), range.map(o => ({ ...o, v: o.w || null })), 'line', T('Wörter pro Minute', 'words per minute'));
 }
 $('#btnStats').onclick = () => { $('#stats').hidden = false; $('#home').inert = true; renderStats(); $('#stats').scrollTop = 0; };
 $('#stats').addEventListener('click', e => {
@@ -293,7 +297,7 @@ addEventListener('resize', () => { if (!$('#stats').hidden) renderStats(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !reader.isOpen() && !opening) renderHome(); });
 
 /* ---------- Start ---------- */
-try { await load(); } catch (e) { console.error(e); toast('Der Speicher ist gesperrt. Im privaten Modus von Safari kann die App keine Bücher behalten.', 9000); }
+try { await load(); } catch (e) { console.error(e); toast(T('Der Speicher ist gesperrt. Im privaten Modus von Safari kann die App keine Bücher behalten.', 'Storage is blocked. In Safari private mode the app cannot keep books.'), 9000); }
 renderHome();
 countRest();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(console.error);

@@ -1,3 +1,4 @@
+import { T, sprachwahl } from './sprache.js';
 import * as db from './db.js';
 import { $, icon, esc, nf, toast, dialog, calm } from './ui.js';
 import { app, saveBook, saveSet, saveInk, addTurn } from './state.js';
@@ -256,7 +257,7 @@ function runFlip(commit, soft) {
 }
 export function turn(dir) {
   if (flip) endFlip(flip.commit ?? false);
-  if (!neighbor(dir)) return dir > 0 ? finishBook() : toast('Das ist die erste Seite.');
+  if (!neighbor(dir)) return dir > 0 ? finishBook() : toast(T('Das ist die erste Seite.', 'This is the first page.'));
   if (calm() || !app.set.anim) {
     const from = spread, ms = clock.get();
     settle(neighbor(dir)); afterTurn(dir, from, ms);
@@ -268,9 +269,9 @@ async function finishBook() {
   overlay++; clock.sync();
   if (!b.finished) { await recordTurn(spread, ms); clock.reset(); b.finished = Date.now(); saveBook(b); }
   const mine = app.turns.filter(t => t.book === b.id), total = mine.reduce((a, t) => a + t.ms, 0);
-  const v = await dialog(`<h2>Buch beendet</h2>
-    <p>Du hast „${esc(b.title)}“ bis zur letzten Seite gelesen${total ? `, in insgesamt ${duration(total)}` : ''}.</p>
-    <div class="row"><button class="btn" value="">Im Buch bleiben</button><button class="btn primary" value="home">Zum Regal</button></div>`);
+  const v = await dialog(`<h2>${T('Buch beendet', 'Book finished')}</h2>
+    <p>${T(`Du hast „${esc(b.title)}“ bis zur letzten Seite gelesen`, `You have read “${esc(b.title)}” to the last page`)}${total ? T(`, in insgesamt ${duration(total)}`, `, in ${duration(total)} altogether`) : ''}.</p>
+    <div class="row"><button class="btn" value="">${T('Im Buch bleiben', 'Stay in the book')}</button><button class="btn primary" value="home">${T('Zum Regal', 'To the shelf')}</button></div>`);
   overlay--; clock.sync();
   if (v === 'home') close();
 }
@@ -281,7 +282,7 @@ function applyZoom() {
   zoom.x = Math.min(0, Math.max(W - W * s, zoom.x)); zoom.y = Math.min(0, Math.max(H - H * s, zoom.y));
   el.sheet.style.transform = s === 1 ? '' : `translate(${zoom.x}px,${zoom.y}px) scale(${s})`;
   el.zoomreset.hidden = s === 1;
-  el.zoomreset.textContent = `Zoom ${Math.round(s * 100)} % beenden`;
+  el.zoomreset.textContent = T(`Zoom ${Math.round(s * 100)} % beenden`, `End zoom (${Math.round(s * 100)}%)`);
 }
 function resetZoom() { zoom = { s: 1, x: 0, y: 0 }; applyZoom(); }
 
@@ -436,13 +437,13 @@ function setDrawing(on) {
 function drawBar() {
   const s = app.set.ink, cur = s.tool === 'marker' ? s.marker : s.color;
   const tool = (t, name, i) => `<button data-tool="${t}" aria-pressed="${s.tool === t}">${icon(i)}<span>${name}</span></button>`;
-  el.draw.innerHTML = `<div class="group">${tool('pen', 'Stift', 'pen')}${tool('marker', 'Marker', 'marker')}${tool('eraser', 'Radierer', 'eraser')}</div>
-    ${s.tool === 'eraser' ? '<p class="hint">Über einen Strich wischen löscht ihn.</p>' : `
-    <div class="group">${COLORS[s.tool].map((c, i) => `<button class="dot" data-color="${c}" aria-label="Farbe ${i + 1}" aria-pressed="${c === cur}"><i style="background:${c}"></i></button>`).join('')}</div>
-    <div class="group">${[.5, 1, 2].map((w, i) => `<button class="dot" data-w="${w}" aria-label="${['Dünn', 'Mittel', 'Dick'][i]}" aria-pressed="${s.w === w}"><i style="width:${8 + i * 7}px;height:${8 + i * 7}px;background:currentColor"></i></button>`).join('')}</div>`}
-    <div class="group"><button data-a="undo" ${undo.length ? '' : 'disabled'}>${icon('undo')}<span>Zurück</span></button><button data-a="redo" ${redo.length ? '' : 'disabled'}>${icon('redo')}<span>Vor</span></button></div>
-    <div class="group"><button data-a="prev" aria-label="Seite zurückblättern">${icon('back')}</button><button data-a="next" aria-label="Seite weiterblättern">${icon('next')}</button></div>
-    <button class="btn primary" data-a="done">Fertig</button>`;
+  el.draw.innerHTML = `<div class="group">${tool('pen', T('Stift', 'Pen'), 'pen')}${tool('marker', 'Marker', 'marker')}${tool('eraser', T('Radierer', 'Eraser'), 'eraser')}</div>
+    ${s.tool === 'eraser' ? '<p class="hint">' + T('Über einen Strich wischen löscht ihn.', 'Swipe over a stroke to delete it.') + '</p>' : `
+    <div class="group">${COLORS[s.tool].map((c, i) => `<button class="dot" data-color="${c}" aria-label="${T('Farbe', 'Colour')} ${i + 1}" aria-pressed="${c === cur}"><i style="background:${c}"></i></button>`).join('')}</div>
+    <div class="group">${[.5, 1, 2].map((w, i) => `<button class="dot" data-w="${w}" aria-label="${[T('Dünn', 'Thin'), T('Mittel', 'Medium'), T('Dick', 'Thick')][i]}" aria-pressed="${s.w === w}"><i style="width:${8 + i * 7}px;height:${8 + i * 7}px;background:currentColor"></i></button>`).join('')}</div>`}
+    <div class="group"><button data-a="undo" ${undo.length ? '' : 'disabled'}>${icon('undo')}<span>${T('Zurück', 'Undo')}</span></button><button data-a="redo" ${redo.length ? '' : 'disabled'}>${icon('redo')}<span>${T('Vor', 'Redo')}</span></button></div>
+    <div class="group"><button data-a="prev" aria-label="${T('Seite zurückblättern', 'Previous page')}">${icon('back')}</button><button data-a="next" aria-label="${T('Seite weiterblättern', 'Next page')}">${icon('next')}</button></div>
+    <button class="btn primary" data-a="done">${T('Fertig', 'Done')}</button>`;
 }
 el.draw.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -466,19 +467,19 @@ function setMenu(on) {
   if (on) updateBars();
   clock.sync();
 }
-const label = s => s.l && s.r ? `Seiten ${s.l} und ${s.r} von ${book.pages}` : `Seite ${first(s)} von ${book.pages}`;
+const label = s => s.l && s.r ? T(`Seiten ${s.l} und ${s.r} von ${book.pages}`, `Pages ${s.l} and ${s.r} of ${book.pages}`) : T(`Seite ${first(s)} von ${book.pages}`, `Page ${first(s)} of ${book.pages}`);
 const isMarked = () => [spread.l, spread.r].some(p => p && book.marks?.includes(p));
 function buildBars() {
   const b = (a, i, t) => `<button data-a="${a}">${icon(i)}<span>${t}</span></button>`;
-  el.top.innerHTML = `${b('home', 'back', 'Regal')}<h2>${esc(book.title)}</h2>${b('contents', 'list', 'Inhalt')}${b('search', 'search', 'Suchen')}${b('grid', 'grid', 'Alle Seiten')}${b('draw', 'pen', 'Malen')}${b('view', 'view', 'Ansicht')}${b('mark', 'mark', 'Lesezeichen')}`;
-  el.bottom.innerHTML = `<input type="range" min="1" max="${book.pages}" aria-label="Seite wählen"><div class="info"><strong></strong><div class="more-info"></div></div>`;
+  el.top.innerHTML = `${b('home', 'back', T('Regal', 'Shelf'))}<h2>${esc(book.title)}</h2>${b('contents', 'list', T('Inhalt', 'Contents'))}${b('search', 'search', T('Suchen', 'Search'))}${b('grid', 'grid', T('Alle Seiten', 'All pages'))}${b('draw', 'pen', T('Malen', 'Draw'))}${b('view', 'view', T('Ansicht', 'View'))}${b('mark', 'mark', T('Lesezeichen', 'Bookmark'))}`;
+  el.bottom.innerHTML = `<input type="range" min="1" max="${book.pages}" aria-label="${T('Seite wählen', 'Choose page')}"><div class="info"><strong></strong><div class="more-info"></div></div>`;
   const r = el.bottom.querySelector('input');
   r.oninput = () => { el.bottom.querySelector('strong').textContent = label(spreadFor(+r.value)); };
   r.onchange = () => goTo(+r.value);
 }
 function updateBars() {
   el.jump.hidden = !backTo || first(spreadFor(backTo.page)) === first(spread);
-  if (backTo) el.jump.textContent = 'Zurück zu Seite ' + backTo.page;
+  if (backTo) el.jump.textContent = T('Zurück zu Seite ', 'Back to page ') + backTo.page;
   if (!menu) return;
   el.top.querySelector('[data-a=mark]').setAttribute('aria-pressed', isMarked());
   el.bottom.querySelector('input').value = first(spread);
@@ -486,8 +487,8 @@ function updateBars() {
   const left = timeLeft(book, app.turns), goal = bookGoal(book, app.turns);
   const speed = wpm(app.turns.filter(t => t.book === book.id));
   el.bottom.querySelector('.more-info').innerHTML = [
-    goal && !goal.over && !book.finished && `Heute ${goal.done} von ${goal.perDay} Seiten`,
-    left && `Noch etwa ${duration(left)}`, speed && `${nf(speed)} Wörter pro Minute`].filter(Boolean).map(t => `<span>${t}</span>`).join('');
+    goal && !goal.over && !book.finished && T(`Heute ${goal.done} von ${goal.perDay} Seiten`, `Today ${goal.done} of ${goal.perDay} pages`),
+    left && T(`Noch etwa ${duration(left)}`, `About ${duration(left)} left`), speed && T(`${nf(speed)} Wörter pro Minute`, `${nf(speed)} words per minute`)].filter(Boolean).map(t => `<span>${t}</span>`).join('');
 }
 el.jump.onclick = () => { const p = backTo.page; backTo = null; endFlip(true); settle(spreadFor(p)); };
 el.zoomreset.onclick = () => { resetZoom(); renderAround(); };
@@ -507,7 +508,7 @@ el.top.addEventListener('click', e => {
   }
 });
 async function modal(html, wire) { overlay++; clock.sync(); const v = await dialog(html, wire); overlay--; clock.sync(); return v; }
-const closeRow = '<div class="row"><button class="btn" value="">Schließen</button></div>';
+const closeRow = '<div class="row"><button class="btn" value="">' + T('Schließen', 'Close') + '</button></div>';
 
 async function contents() {
   const flat = [], doc = pdf;
@@ -526,14 +527,14 @@ async function contents() {
   if (doc !== pdf) return;
   const item = (p, t, d = 0) => `<button class="line" value="${p}" style="padding-left:${12 + d * 20}px"><span>${t}</span><b>${p}</b></button>`;
   const marks = [...book.marks || []].sort((a, b) => a - b);
-  const v = await modal(`<h2>Inhalt</h2><div class="scroll">
-    <h3>Lesezeichen</h3>${marks.map(p => item(p, 'Seite ' + p)).join('') || '<p>Noch keine. Tippe im Menü auf „Lesezeichen“, um eine Seite zu merken.</p>'}
-    <h3>Kapitel</h3>${flat.map(f => item(f.p, esc(f.t), f.depth)).join('') || '<p>Dieses PDF hat kein Inhaltsverzeichnis.</p>'}</div>${closeRow}`);
+  const v = await modal(`<h2>${T('Inhalt', 'Contents')}</h2><div class="scroll">
+    <h3>${T('Lesezeichen', 'Bookmarks')}</h3>${marks.map(p => item(p, T('Seite ', 'Page ') + p)).join('') || '<p>' + T('Noch keine. Tippe im Menü auf „Lesezeichen“, um eine Seite zu merken.', 'None yet. Tap “Bookmark” in the menu to remember a page.') + '</p>'}
+    <h3>${T('Kapitel', 'Chapters')}</h3>${flat.map(f => item(f.p, esc(f.t), f.depth)).join('') || '<p>' + T('Dieses PDF hat kein Inhaltsverzeichnis.', 'This PDF has no table of contents.') + '</p>'}</div>${closeRow}`);
   if (v) goTo(+v);
 }
 async function search() {
   let run = 0; const doc = pdf;
-  const v = await modal(`<h2>Im Buch suchen</h2><input type="search" id="q" placeholder="Wort oder Satz" aria-label="Suchbegriff" autocomplete="off">
+  const v = await modal(`<h2>${T('Im Buch suchen', 'Search in the book')}</h2><input type="search" id="q" placeholder="${T('Wort oder Satz', 'Word or phrase')}" aria-label="${T('Suchbegriff', 'Search term')}" autocomplete="off">
     <p id="qs" role="status"></p><div class="scroll" id="ql"></div>${closeRow}`, d => {
     const q = d.querySelector('#q'), list = d.querySelector('#ql'), info = d.querySelector('#qs');
     q.focus();
@@ -552,10 +553,10 @@ async function search() {
         }
         const t = texts[p], i = t.toLowerCase().indexOf(s);
         if (i >= 0 && ++n <= 200) list.insertAdjacentHTML('beforeend', `<button class="line" value="${p}"><span>${i > 40 ? '…' : ''}${esc(t.slice(Math.max(0, i - 40), i))}<mark>${esc(t.slice(i, i + s.length))}</mark>${esc(t.slice(i + s.length, i + s.length + 60))}</span><b>${p}</b></button>`);
-        if (p % 10 === 0) info.textContent = `Seite ${p} von ${book.pages} durchsucht`;
+        if (p % 10 === 0) info.textContent = T(`Seite ${p} von ${book.pages} durchsucht`, `Searched page ${p} of ${book.pages}`);
       }
       const empty = texts.every(t => !t);
-      info.textContent = n ? `Auf ${n} ${n === 1 ? 'Seite' : 'Seiten'} gefunden` : empty ? 'Dieses PDF besteht nur aus Bildern, darin kann man nicht suchen.' : 'Nichts gefunden.';
+      info.textContent = n ? T(`Auf ${n} ${n === 1 ? 'Seite' : 'Seiten'} gefunden`, `Found on ${n} ${n === 1 ? 'page' : 'pages'}`) : empty ? T('Dieses PDF besteht nur aus Bildern, darin kann man nicht suchen.', 'This PDF consists only of images and cannot be searched.') : T('Nichts gefunden.', 'Nothing found.');
     };
   });
   run = -1;
@@ -563,9 +564,9 @@ async function search() {
 }
 function viewDialog() {
   const s = app.set, seg = (k, v, t) => `<button type="button" data-k="${k}" data-v="${v}" aria-pressed="${String(s[k]) === v}">${t}</button>`;
-  const html = () => `<h2>Ansicht</h2><h3>Papier</h3><div class="seg">${seg('theme', 'light', 'Hell')}${seg('theme', 'sepia', 'Sepia')}${seg('theme', 'night', 'Nacht')}</div>
-    <h3>iPad im Querformat</h3><div class="seg">${seg('double', 'true', 'Doppelseite')}${seg('double', 'false', 'Eine Seite')}</div>
-    <h3>Umblättern</h3><div class="seg">${seg('anim', 'true', 'Wie im Buch')}${seg('anim', 'false', 'Ohne Animation')}</div>${closeRow}`;
+  const html = () => `<h2>${T('Ansicht', 'View')}</h2><h3>${T('Papier', 'Paper')}</h3><div class="seg">${seg('theme', 'light', T('Hell', 'Light'))}${seg('theme', 'sepia', 'Sepia')}${seg('theme', 'night', T('Nacht', 'Night'))}</div>
+    <h3>${T('Im Querformat', 'In landscape')}</h3><div class="seg">${seg('double', 'true', T('Doppelseite', 'Two pages'))}${seg('double', 'false', T('Eine Seite', 'One page'))}</div>
+    <h3>${T('Umblättern', 'Page turning')}</h3><div class="seg">${seg('anim', 'true', T('Wie im Buch', 'Like a book'))}${seg('anim', 'false', T('Ohne Animation', 'No animation'))}</div>${sprachwahl()}${closeRow}`;
   modal(html(), d => {
     const f = d.querySelector('form');
     f.addEventListener('click', e => {
@@ -583,9 +584,9 @@ function openGrid(filter = 'all') {
   const doc = pdf, id = book, has = { all: () => true, marks: p => book.marks?.includes(p), ink: p => ink.has(p) };
   const pages = Array.from({ length: book.pages }, (_, i) => i + 1).filter(has[filter]);
   const seg = (k, t) => `<button data-f="${k}" aria-pressed="${k === filter}">${t}</button>`;
-  el.grid.innerHTML = `<header class="top"><h2>Alle Seiten</h2><div class="seg">${seg('all', 'Alle')}${seg('marks', 'Lesezeichen')}${seg('ink', 'Bemalt')}</div><button class="btn" data-a="x">Schließen</button></header>
+  el.grid.innerHTML = `<header class="top"><h2>${T('Alle Seiten', 'All pages')}</h2><div class="seg">${seg('all', T('Alle', 'All'))}${seg('marks', T('Lesezeichen', 'Bookmarks'))}${seg('ink', T('Bemalt', 'Drawn on'))}</div><button class="btn" data-a="x">${T('Schließen', 'Close')}</button></header>
     <div class="thumbs" style="--ar:${book.aspect}">${pages.map(p => `<button data-p="${p}" class="${has.marks(p) ? 'marked' : ''}" ${p === spread.l || p === spread.r ? 'aria-current="page"' : ''}><i></i><span>${p}</span></button>`).join('')
-    || `<p>${filter === 'marks' ? 'Noch keine Lesezeichen. Tippe im Menü auf „Lesezeichen“, um eine Seite zu merken.' : 'Noch keine bemalten Seiten. Tippe im Menü auf „Malen“.'}</p>`}</div>`;
+    || `<p>${filter === 'marks' ? T('Noch keine Lesezeichen. Tippe im Menü auf „Lesezeichen“, um eine Seite zu merken.', 'No bookmarks yet. Tap “Bookmark” in the menu to remember a page.') : T('Noch keine bemalten Seiten. Tippe im Menü auf „Malen“.', 'No pages with drawings yet. Tap “Draw” in the menu.')}</p>`}</div>`;
   if (el.grid.hidden) { el.grid.hidden = false; overlay++; clock.sync(); }
   const want = new Set(); let busy = false, dead = false;
   const pump = async () => {

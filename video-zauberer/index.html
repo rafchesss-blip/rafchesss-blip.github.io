@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Video-Zauberer</title>
+<meta name="title-de" content="Video-Zauberer: Filme aus Fotos und Videos"><meta name="title-en" content="Video Wizard: films from photos and videos">
+<link rel="stylesheet" href="../seite/seite.css">
+</head>
+<body>
+<header><a href="../#projekt/video-zauberer"><span lang="de">← Projekte</span><span lang="en">← Projects</span></a>
+<button data-l="de" aria-pressed="true">DE</button><button data-l="en" aria-pressed="false">EN</button></header>
+<main>
+<h1><span lang="de">Video-Zauberer</span><span lang="en">Video Wizard</span></h1>
+<p class="lead" lang="de">Ein Programm für den Computer, das aus Fotos und Videos einen Film oder ein blätterndes Fotoalbum macht.</p>
+<p class="lead" lang="en">A desktop program that turns photos and videos into a film or a photo album with turning pages.</p>
+<div class="bilder">
+<figure lang="de"><a href="start-de.jpg"><img src="start-de.jpg" width="1200" height="675" alt="Die Startseite"></a><figcaption>Die Startseite</figcaption></figure>
+<figure lang="en"><a href="start-en.jpg"><img src="start-en.jpg" width="1200" height="675" alt="The start page"></a><figcaption>The start page</figcaption></figure>
+<figure lang="de"><a href="stil-de.jpg"><img src="stil-de.jpg" width="1200" height="675" alt="Stil wählen und den Film vorab ansehen"></a><figcaption>Stil wählen und den Film vorab ansehen</figcaption></figure>
+<figure lang="en"><a href="stil-en.jpg"><img src="stil-en.jpg" width="1200" height="675" alt="Choosing a style and previewing the film"></a><figcaption>Choosing a style and previewing the film</figcaption></figure>
+<figure lang="de"><a href="schneiden-de.jpg"><img src="schneiden-de.jpg" width="1200" height="675" alt="Beim Schneiden: Übergänge auswählen"></a><figcaption>Beim Schneiden: Übergänge auswählen</figcaption></figure>
+<figure lang="en"><a href="schneiden-en.jpg"><img src="schneiden-en.jpg" width="1200" height="675" alt="Editing: choosing transitions"></a><figcaption>Editing: choosing transitions</figcaption></figure>
+</div>
+<h2><span lang="de">So benutzt du es</span><span lang="en">How to use it</span></h2>
+<ul lang="de">
+<li><b>Film aus Fotos:</b> Fotos und Videos hinzufügen, wenn du willst in Kapiteln, dann Stil, Tempo und Musik wählen. Titelbild, Übergänge und Schluss macht das Programm.</li>
+<li><b>Fotoalbum:</b> geht genauso, nur werden die Fotos in ein Album geklebt, das von selbst blättert.</li>
+<li><b>Video schneiden:</b> Stücke kürzen, teilen, ordnen, schneller oder langsamer machen, beschriften, mit Effekten und Übergängen versehen.</li>
+</ul>
+<ul lang="en">
+<li><b>Film from photos:</b> add photos and videos, in chapters if you like, then choose style, speed and music. The program makes the opening, the transitions and the ending.</li>
+<li><b>Photo album:</b> works the same way, but the photos are glued into an album that turns its own pages.</li>
+<li><b>Edit videos:</b> trim, split, reorder, speed up or slow down pieces, add captions, effects and transitions.</li>
+</ul>
+<p lang="de">Danach klickst du auf „Film machen“. Der fertige Film liegt in deinem Videoordner unter „Meine Filme“. Projekte werden von selbst gespeichert, du findest sie unter „Frühere Projekte“ wieder. Zu jedem Schritt gibt es im Programm eine Hilfe mit Bildern.</p>
+<p lang="en">Then click “Make the film”. The finished film is in your videos folder under “My Films”. Projects are saved automatically and you find them again under “Earlier projects”. The program has built-in help with pictures for every step.</p>
+<p lang="de">Oben rechts auf der Startseite stehen Deutsch, English und Русский. Beim ersten Start nimmt das Programm die Sprache deines Systems, sonst Englisch. Nach einem Wechsel startet es kurz neu und merkt sich die Wahl.</p>
+<p lang="en">At the top right of the start page you find Deutsch, English and Русский. On the first start the program uses the language of your system, otherwise English. After a change it restarts briefly and remembers your choice.</p>
+<h2><span lang="de">Wie es funktioniert</span><span lang="en">How it works</span></h2>
+<p lang="de">Das Programm berechnet jedes einzelne Bild des Films selbst, 30 pro Sekunde. Die über hundert Übergänge sind kleine Rechenvorschriften, die aus zwei Bildern ein gemischtes machen, zum Beispiel eine umblätternde Seite oder einen Würfel. ffmpeg macht daraus eine MP4-Datei in 1920×1080, mit „Schneller, aber einfacher“ in 1280×720.</p>
+<p lang="en">The program calculates every single frame of the film itself, 30 per second. The more than one hundred transitions are small calculations that mix two pictures into one, for example a turning page or a cube. ffmpeg turns the result into an MP4 file in 1920×1080, or 1280×720 with “Faster but simpler”.</p>
+<p lang="de">Mehrere kleine neuronale Netze laufen direkt auf dem Computer, ohne Grafikkarte. Eines findet Gesichter, damit die Kamera heranfahren oder durch ein Auge zum nächsten Foto fliegen kann. Andere trennen die Person vom Hintergrund und malen die Stelle hinter ihr nach. So bewegt sich bei „Lebendige Fotos“ der Hintergrund hinter der Person.</p>
+<p lang="en">Several small neural networks run directly on the computer, without a graphics card. One finds faces, so the camera can move in or fly through an eye to the next photo. Others separate the person from the background and fill in the area behind them. That is how the background moves behind the person in “Living photos”.</p>
+<p lang="de">Lieder werden weich ineinander übergeblendet. Hat ein Video eigenen Ton, wird die Musik dort leiser. Auf Wunsch wird der Film so lang wie die Musik, dafür sind die Fotos länger oder kürzer zu sehen.</p>
+<p lang="en">Songs are faded into each other. Where a video has its own sound, the music gets quieter. If you like, the film is made as long as the music by showing the photos for longer or shorter.</p>
+<h2><span lang="de">Voraussetzungen</span><span lang="en">Requirements</span></h2>
+<p lang="de">Linux mit Python 3 und gut 1&nbsp;GB freier Platz. Beim ersten Start lädt das Startskript die nötigen Pakete (unter anderem Qt, OpenCV und ffmpeg) in einen eigenen Unterordner, dafür brauchst du einmal Internet. Für Windows gibt es ein Bauskript, das ein Paket mit allem Nötigen erstellt.</p>
+<p lang="en">Linux with Python 3 and a good 1&nbsp;GB of free space. On the first start the start script downloads the required packages (including Qt, OpenCV and ffmpeg) into its own subfolder, so you need the internet once. For Windows there is a build script that creates a package with everything needed.</p>
+<p lang="de"><span class="hinweis" style="display:block">Es gibt noch keinen öffentlichen Download.</span></p>
+<p lang="en"><span class="hinweis" style="display:block">There is no public download yet.</span></p>
+<h2><span lang="de">Datenschutz und Grenzen</span><span lang="en">Privacy and limits</span></h2>
+<ul lang="de">
+<li>Alles läuft auf deinem Computer, auch die Gesichtserkennung. Es wird nichts hochgeladen.</li>
+<li>Gesichter werden nur gefunden, nicht einer Person zugeordnet.</li>
+<li>Fotos und Videos werden nur gelesen, nie verändert.</li>
+<li>Ein Projekt merkt sich nur, wo die Dateien liegen. Verschiebst oder löschst du sie, fehlen sie im Projekt.</li>
+<li>Ein Film von einer Minute braucht etwa zwei Minuten oder länger, je nach Computer.</li>
+<li>Person und Hintergrund lassen sich nicht auf jedem Foto sauber trennen.</li>
+</ul>
+<ul lang="en">
+<li>Everything runs on your computer, including face detection. Nothing is uploaded.</li>
+<li>Faces are only located, not matched to a person.</li>
+<li>Photos and videos are only read, never changed.</li>
+<li>A project only remembers where the files are. If you move or delete them, they are missing from the project.</li>
+<li>A one-minute film takes about two minutes or longer, depending on the computer.</li>
+<li>Person and background cannot be separated cleanly in every photo.</li>
+</ul>
+</main>
+<script src="../seite/seite.js"></script>
+</body>
+</html>

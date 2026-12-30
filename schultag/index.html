@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schultag</title>
+<meta name="title-de" content="Schultag: Stundenplan und Hausaufgaben im Griff"><meta name="title-en" content="Schultag: timetable and homework under control">
+<link rel="stylesheet" href="../seite/seite.css">
+</head>
+<body>
+<header><a href="../#projekt/schultag"><span lang="de">← Projekte</span><span lang="en">← Projects</span></a>
+<button data-l="de" aria-pressed="true">DE</button><button data-l="en" aria-pressed="false">EN</button></header>
+<main>
+<h1>Schultag</h1>
+<p class="lead" lang="de">Eine Android-App, die Stundenplan, Vertretungen und Hausaufgaben zeigt und ausrechnet, wann du was am besten erledigst.</p>
+<p class="lead" lang="en">An Android app that shows timetable, substitutions and homework, and works out when it is best to do what.</p>
+<p class="hinweis" lang="de"><b>Privates Schülerprojekt.</b> Schultag ist keine offizielle App des Schulportals Hessen und hat mit dessen Betreibern nichts zu tun. Einen öffentlichen Download gibt es noch nicht.</p>
+<p class="hinweis" lang="en"><b>A private student project.</b> Schultag is not an official app of Schulportal Hessen (the school portal of the German state of Hesse) and has nothing to do with its operators. There is no public download yet.</p>
+<div class="bilder">
+<figure><img lang="de" src="heute-de.png" alt="Startseite mit den Aufgaben von heute"><img lang="en" src="heute-en.png" alt="Start page with today's tasks"><figcaption><span lang="de">Heute: was ansteht</span><span lang="en">Today: what there is to do</span></figcaption></figure>
+<figure><img lang="de" src="plan-de.png" alt="Stundenplan der Woche"><img lang="en" src="plan-en.png" alt="Timetable of the week"><figcaption><span lang="de">Der Stundenplan</span><span lang="en">The timetable</span></figcaption></figure>
+<figure><img lang="de" src="aufgaben-de.png" alt="Plan für die Hausaufgaben"><img lang="en" src="aufgaben-en.png" alt="Homework plan"><figcaption><span lang="de">Hausaufgaben, auf Tage verteilt</span><span lang="en">Homework spread over several days</span></figcaption></figure>
+<figure><img lang="de" src="fokus-de.png" alt="Timer im Fokus-Modus"><img lang="en" src="fokus-en.png" alt="Timer in focus mode"><figcaption><span lang="de">Timer im Fokus-Modus</span><span lang="en">Timer in focus mode</span></figcaption></figure>
+</div>
+<p lang="de">Alle Namen, Fächer und Aufgaben auf den Bildern sind erfunden.</p>
+<p lang="en">All names, subjects and tasks in the pictures are made up.</p>
+
+<h2><span lang="de">So benutzt du es</span><span lang="en">How to use it</span></h2>
+<ol lang="de">
+<li>Unter „Mehr“ meldest du dich mit deinem Zugang zum Schulportal Hessen und der Nummer deiner Schule an. Ohne Zugang geht es auch, dann trägst du Stundenplan und Hausaufgaben selbst ein.</li>
+<li>Im Tab „Plan“ übernimmst du den Stundenplan aus dem Portal. Jede Stunde lässt sich danach ändern.</li>
+<li>Nach der Schule fragt die App Fach für Fach, was ihr aufhabt. Du kannst tippen, diktieren oder ein Foto machen.</li>
+<li>Du schätzt ein, wie schwer jede Aufgabe ist. Daraus entsteht dein Plan für die nächsten Tage.</li>
+<li>Was fertig ist, hakst du ab. Passt etwas heute nicht, wischst du es weg, und die App plant es neu ein.</li>
+</ol>
+<ol lang="en">
+<li>Under “More” you log in with your Schulportal Hessen account and the number of your school. It also works without an account; then you enter timetable and homework yourself.</li>
+<li>In the “Plan” tab you import the timetable from the portal. You can change every lesson afterwards.</li>
+<li>After school the app asks you, subject by subject, what homework you got. You can type, dictate or take a photo.</li>
+<li>You rate how hard each task is. From this the app makes your plan for the next days.</li>
+<li>You tick off what is done. If something does not fit today, you swipe it away and the app plans it again.</li>
+</ol>
+<p lang="de">Außerdem gibt es einen Lernplan für Klassenarbeiten, einen Notenrechner, eine Liste für die Schultasche, einen Kalender mit den Ferien aller Bundesländer, einen Wochenbericht für Eltern, ein Widget für den Startbildschirm und einen Fokus-Modus. Die App gibt es auf Deutsch und Englisch. Sie richtet sich nach der Sprache des Handys, unter „Mehr“ kannst du umschalten.</p>
+<p lang="en">There is also a study plan for class tests, a grade calculator, a list for the school bag, a calendar with the holidays of all German states, a weekly report for parents, a home screen widget and a focus mode. The app comes in German and English. It follows the language of the phone, and you can switch under “More”.</p>
+
+<h2><span lang="de">Wie es funktioniert</span><span lang="en">How it works</span></h2>
+<p lang="de">Die App ist mit Flutter gebaut. Sie meldet sich mit deinem Zugang im Schulportal an, so wie ein Browser, und liest aus den Seiten Stundenplan, Vertretungen, Hausaufgaben, Kalender und Nachrichten heraus. Im Hintergrund schaut sie höchstens alle 45 Minuten nach, wenn Android das gerade zulässt.</p>
+<p lang="en">The app is built with Flutter. It logs in to the Schulportal with your account, just like a browser, and reads timetable, substitutions, homework, calendar and messages from the pages. In the background it checks at most every 45 minutes, whenever Android allows it.</p>
+<p lang="de">Der Plan hat eine einfache Regel: Jede Aufgabe soll am Tag vor der Abgabe fertig sein. Schwere Aufgaben kommen früher dran und werden auf mehrere Tage verteilt.</p>
+<p lang="en">The plan has a simple rule: every task should be finished the day before it is due. Hard tasks come earlier and are spread over several days.</p>
+<p lang="de">Im Fokus-Modus läuft ein Timer. Wenn du willst, bleibt die App so lange im Vordergrund. Bis zu drei andere Apps kannst du erlauben. Dafür musst du einmal eine Bedienungshilfe einschalten, die sieht, welche App geöffnet wird. Zum Aufhören hältst du einen Knopf gedrückt.</p>
+<p lang="en">In focus mode a timer runs. If you want, the app stays in front until it ends. You can allow up to three other apps. For that you have to turn on an accessibility service once, which sees which app is opened. To stop early, you hold down a button.</p>
+<p lang="de">Inhalte aus dem Portal, zum Beispiel Aufgabentexte und Nachrichten, bleiben auf Deutsch, auch wenn die App auf Englisch steht. Bekannte Fachnamen werden übersetzt angezeigt.</p>
+<p lang="en">Content from the portal, such as homework texts and messages, stays in German even when the app is set to English. Known subject names are shown in English.</p>
+
+<h2><span lang="de">Datenschutz und Grenzen</span><span lang="en">Privacy and limits</span></h2>
+<ul lang="de">
+<li>Die App spricht nur mit dem Schulportal. Einen eigenen Server gibt es nicht.</li>
+<li>Dein Passwort liegt verschlüsselt auf dem Handy. Trennst du die Verbindung, wird es dort gelöscht.</li>
+<li>Der Wochenbericht wird nur geteilt, wenn du selbst auf „Teilen“ tippst.</li>
+<li>Beim Diktieren macht die Spracherkennung des Handys die Arbeit. Je nach Handy kann sie dafür das Internet benutzen.</li>
+<li>Der automatische Abruf geht nur mit dem Schulportal Hessen. Ändert das Portal seine Seiten, kann er ausfallen, bis die App angepasst ist.</li>
+<li>Die Angaben der Schule gelten immer. Verlass dich bei wichtigen Terminen nicht nur auf die App.</li>
+<li>Die eingebauten Ferien reichen bis zum Schuljahr 2028/29.</li>
+</ul>
+<ul lang="en">
+<li>The app talks only to the Schulportal. It has no server of its own.</li>
+<li>Your password is stored encrypted on the phone. When you disconnect, it is deleted there.</li>
+<li>The weekly report is shared only when you tap “Share” yourself.</li>
+<li>Dictation uses the speech recognition of the phone. Depending on the phone, that may use the internet.</li>
+<li>Automatic loading works only with Schulportal Hessen. If the portal changes its pages, it can fail until the app is adapted.</li>
+<li>What the school says always counts. Do not rely on the app alone for important dates.</li>
+<li>The built-in holidays reach up to the 2028/29 school year.</li>
+</ul>
+</main>
+<script src="../seite/seite.js"></script>
+</body>
+</html>

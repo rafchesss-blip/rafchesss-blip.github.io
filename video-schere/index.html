@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Video-Schere</title>
+<meta name="title-de" content="Video-Schere: Videos einfach kürzen"><meta name="title-en" content="Video Scissors: shorten videos easily">
+<link rel="stylesheet" href="../seite/seite.css">
+</head>
+<body>
+<header><a href="../#projekt/video-schere"><span lang="de">← Projekte</span><span lang="en">← Projects</span></a>
+<button data-l="de" aria-pressed="true">DE</button><button data-l="en" aria-pressed="false">EN</button></header>
+<main>
+<h1><span lang="de">Video-Schere</span><span lang="en">Video Scissors</span></h1>
+<p class="lead" lang="de">Ein Programm für den Computer, mit dem du ein Video kürzt, drehst, schneller oder rückwärts laufen lässt.</p>
+<p class="lead" lang="en">A desktop program for shortening a video, rotating it, speeding it up or playing it backwards.</p>
+<div class="bilder">
+<figure lang="de"><a href="start-de.jpg"><img src="start-de.jpg" width="1200" height="675" alt="Die Startseite"></a><figcaption>Die Startseite</figcaption></figure>
+<figure lang="en"><a href="start-en.jpg"><img src="start-en.jpg" width="1200" height="675" alt="The start page"></a><figcaption>The start page</figcaption></figure>
+<figure lang="de"><a href="schneiden-de.jpg"><img src="schneiden-de.jpg" width="1200" height="675" alt="Zwischen den roten Griffen liegt das markierte Stück"></a><figcaption>Zwischen den roten Griffen liegt das markierte Stück</figcaption></figure>
+<figure lang="en"><a href="schneiden-en.jpg"><img src="schneiden-en.jpg" width="1200" height="675" alt="The marked piece lies between the red handles"></a><figcaption>The marked piece lies between the red handles</figcaption></figure>
+<figure lang="de"><a href="fertig-de.jpg"><img src="fertig-de.jpg" width="1200" height="675" alt="Das neue Video ist gespeichert"></a><figcaption>Das neue Video ist gespeichert</figcaption></figure>
+<figure lang="en"><a href="fertig-en.jpg"><img src="fertig-en.jpg" width="1200" height="675" alt="The new video is saved"></a><figcaption>The new video is saved</figcaption></figure>
+</div>
+<h2><span lang="de">So benutzt du es</span><span lang="en">How to use it</span></h2>
+<ol lang="de">
+<li>Klicke auf „Video auswählen“ oder ziehe ein Video ins Fenster.</li>
+<li>Ziehe an den beiden roten Griffen und markiere ein Stück. Mit „Anfang hier“ und „Ende hier“ setzt du sie an die aktuelle Stelle.</li>
+<li>Klicke auf „Nur das behalten“ oder „Das herausschneiden“. Das geht mehrmals. „Rückgängig“ holt den letzten Schritt zurück.</li>
+<li>Rechts kannst du das Tempo ändern (4-mal langsamer bis 4-mal schneller), das Bild drehen oder spiegeln, den Ton weglassen, das Video rückwärts laufen lassen und eine kleinere Datei wählen.</li>
+<li>Klicke auf „Video speichern“. Das Ergebnis liegt in deinem Videoordner unter „Video-Schere“.</li>
+</ol>
+<ol lang="en">
+<li>Click “Choose a video” or drag a video into the window.</li>
+<li>Drag the two red handles to mark a piece. “Start here” and “End here” put them at the current position.</li>
+<li>Click “Keep only this” or “Cut this out”. You can do this several times. “Undo” takes back the last step.</li>
+<li>On the right you can change the speed (4 times slower to 4 times faster), rotate or mirror the picture, remove the sound, play the video backwards and choose a smaller file.</li>
+<li>Click “Save video”. The result is in your videos folder under “Video Scissors”.</li>
+</ol>
+<p lang="de">Oben rechts auf der Startseite stehen Deutsch, English und Русский. Beim ersten Start nimmt das Programm die Sprache deines Systems, sonst Englisch. Nach einem Wechsel startet es kurz neu und merkt sich die Wahl.</p>
+<p lang="en">At the top right of the start page you find Deutsch, English and Русский. On the first start the program uses the language of your system, otherwise English. After a change it restarts briefly and remembers your choice.</p>
+<h2><span lang="de">Wie es funktioniert</span><span lang="en">How it works</span></h2>
+<p lang="de">Während du schneidest, wird noch nichts umgerechnet. Das Programm merkt sich nur, welche Stücke übrig bleiben, und springt beim Abspielen über die Lücken. Erst beim Speichern setzt ffmpeg die Stücke zusammen und schreibt eine neue MP4-Datei (H.264, Ton AAC).</p>
+<p lang="en">Nothing is converted while you are cutting. The program only remembers which pieces remain and skips the gaps during playback. Only when you save does ffmpeg join the pieces and write a new MP4 file (H.264, AAC sound).</p>
+<p lang="de">Rückwärts ist aufwendiger, weil dafür alle Bilder umgedreht werden müssen. Das Programm macht das in kleinen Stücken, damit der Arbeitsspeicher auch bei langen Videos reicht. Für die Vorschau entsteht vorher eine kleine Fassung.</p>
+<p lang="en">Playing backwards takes more work because all frames have to be reversed. The program does this in small chunks so that memory is sufficient even for long videos. A small version is made first for the preview.</p>
+<p lang="de">Mit „Kleiner“ hat das Video höchstens 1280 Bildpunkte an der langen Seite und 30 Bilder pro Sekunde. Gebaut ist alles mit Python und Qt (PySide6).</p>
+<p lang="en">With “Smaller” the video has at most 1280 pixels on the long side and 30 frames per second. Everything is built with Python and Qt (PySide6).</p>
+<h2><span lang="de">Voraussetzungen</span><span lang="en">Requirements</span></h2>
+<p lang="de">Linux mit Python 3. Die Video-Schere benutzt die Python-Umgebung vom <a href="../video-zauberer/">Video-Zauberer</a>, der daneben liegen und einmal gestartet worden sein muss. Für Windows gibt es ein Bauskript, das ein eigenständiges Paket erstellt.</p>
+<p lang="en">Linux with Python 3. Video Scissors uses the Python environment of the <a href="../video-zauberer/">Video Wizard</a>, which has to be in the folder next to it and must have been started once. For Windows there is a build script that creates a standalone package.</p>
+<p lang="de"><span class="hinweis" style="display:block">Es gibt noch keinen öffentlichen Download.</span></p>
+<p lang="en"><span class="hinweis" style="display:block">There is no public download yet.</span></p>
+<h2><span lang="de">Datenschutz und Grenzen</span><span lang="en">Privacy and limits</span></h2>
+<ul lang="de">
+<li>Alles läuft auf deinem Computer. Es wird nichts hochgeladen.</li>
+<li>Das alte Video bleibt unverändert, gespeichert wird immer eine neue Datei.</li>
+<li>Angaben wie Aufnahmeort und Datum werden nicht in das neue Video übernommen.</li>
+<li>Es wird neu gespeichert, die Qualität sinkt dadurch leicht.</li>
+<li>Es geht immer nur ein Video auf einmal. Zum Verbinden mehrerer Videos ist der Video-Zauberer da.</li>
+<li>Ein nicht gespeicherter Schnitt ist nach dem Schließen weg.</li>
+</ul>
+<ul lang="en">
+<li>Everything runs on your computer. Nothing is uploaded.</li>
+<li>The old video stays unchanged; a new file is always saved.</li>
+<li>Details such as location and date are not copied to the new video.</li>
+<li>The video is encoded again, so the quality drops slightly.</li>
+<li>It handles one video at a time. To join several videos, use the Video Wizard.</li>
+<li>An unsaved edit is gone after closing.</li>
+</ul>
+</main>
+<script src="../seite/seite.js"></script>
+</body>
+</html>
