@@ -1,6 +1,6 @@
 import * as db from './db.js';
 import { plus, abstand, heute, nummer, gesamt, schreibe, lang, mittel, jahresende } from './tage.js';
-import { SEK, plan, beschrifte, zeichneBild, masse, macheFilm, schneide, filmDatei, filmWeg, kannTon } from './film.js';
+import { SEK, LUECKE, laenge, plan, beschrifte, zeichneBild, masse, macheFilm, schneide, filmDatei, filmWeg, kannTon } from './film.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -105,14 +105,20 @@ function zeigeProjekt() {
 /* ---------- Übersicht ---------- */
 const raeumeUrls = () => { urls.forEach(u => URL.revokeObjectURL(u)); urls.clear(); };
 const bildUrl = t => { if (!urls.has(t)) urls.set(t, URL.createObjectURL(bilder.get(t).bild)); return urls.get(t); };
+/** Alle Tage des Films bis heute. Heute zählt erst als verpasst, wenn der Tag vorbei ist. */
+function filmTage() {
+  const h = heute(), tage = [];
+  for (let t = p.start; t <= p.ende && t <= h; t = plus(t, 1)) if (bilder.has(t) || t < h) tage.push({ tag: t, nr: nummer(p, t), fehlt: !bilder.has(t) });
+  return tage;
+}
 const imFilm = () => [...bilder.keys()].filter(t => t >= p.start && t <= p.ende).sort();
 
 function zeige() {
   gezeigt = heute();
   if (!p) return zeigeStart();
   const h = gezeigt, von = gesamt(p), da = imFilm(), laeuft = h >= p.start && h <= p.ende;
-  const nr = Math.min(Math.max(nummer(p, h), 0), von), bis = h < p.ende ? h : p.ende;
-  const faellig = h < p.start ? 0 : nummer(p, bis), fehlt = faellig - da.filter(t => t < h).length - (laeuft ? 1 : 0);
+  const nr = Math.min(Math.max(nummer(p, h), 0), von);
+  const tage = filmTage(), fehlt = tage.filter(t => t.fehlt).length;
   const los = abstand(h, p.start);
   let oben;
   if (los > 0) oben = `<div class="zaehler">${los} <small>${los === 1 ? 'Tag' : 'Tage'} bis zum Start</small></div><p>Am ${mittel(p.start)} geht es los. Du willst sofort anfangen? Dann ändere unter „Projekt“ den ersten Tag.</p>`;
@@ -126,7 +132,7 @@ function zeige() {
   const folge = [...monate.filter(m => m.slice(0, 7) <= aktuell).reverse(), ...monate.filter(m => m.slice(0, 7) > aktuell)];
   app.innerHTML = `<div class="kopf"><h1>${esc(p.titel)}</h1><button class="btn" id="projekt">Projekt</button></div>
     <section class="heute">${oben}
-      <p class="leise">${mehr(da.length, 'Clip', 'Clips')}, Film bisher ${dauer(da.length * SEK)}${fehlt > 0 ? `. ${mehr(fehlt, 'Tag fehlt', 'Tage fehlen')}, tippe im Kalender darauf zum Nachholen.` : '.'}</p></section>
+      <p class="leise">${mehr(da.length, 'Clip', 'Clips')}, ${fehlt ? `${mehr(fehlt, 'verpasster Tag', 'verpasste Tage')}, ` : ''}Film bisher ${dauer(laenge(tage))}.</p></section>
     <div class="reihe"><button class="btn" id="film" ${da.length ? '' : 'disabled'}>Film machen</button>
       <button class="btn" id="erinnern">Erinnerung</button><button class="btn" id="sichern">Sicherung</button>
       ${einladung ? '<button class="btn" id="install">Als App installieren</button>' : ''}</div>
@@ -145,22 +151,24 @@ function monat(m, h) {
   for (let t = m; t.slice(0, 7) === m.slice(0, 7); t = plus(t, 1)) {
     if (t < p.start || t > p.ende) { html += '<span></span>'; continue; }
     const voll = bilder.has(t), z = +t.slice(8), art = voll ? 'voll' : t > h ? 'kommt' : t < h ? 'fehlt' : '';
-    const wort = voll ? 'aufgenommen' : t > h ? 'kommt noch' : t < h ? 'fehlt' : 'heute';
-    html += `<button class="tag ${art} ${t === h ? 'jetzt' : ''}" ${t > h && !voll ? 'disabled' : `data-tag="${t}"`} aria-label="${mittel(t)}, ${wort}" ${voll ? `style="background-image:url(${bildUrl(t)})"` : ''}>${z}</button>`;
+    const wort = voll ? 'aufgenommen' : t > h ? 'kommt noch' : t < h ? 'verpasst' : 'heute';
+    html += `<button class="tag ${art} ${t === h ? 'jetzt' : ''}" ${t !== h && !voll ? 'disabled' : `data-tag="${t}"`} aria-label="${mittel(t)}, ${wort}" ${voll ? `style="background-image:url(${bildUrl(t)})"` : ''}>${z}</button>`;
   }
   return `<section class="monat"><h3>${schreibe(m, { month: 'long', year: 'numeric' })}</h3><div class="gitter">${versatz ? `<span style="grid-column:span ${versatz}"></span>` : ''}${html}</div></section>`;
 }
 
 async function zeigeTag(t) {
-  const voll = bilder.has(t), blob = voll && await db.holeClip(t), url = blob && URL.createObjectURL(blob);
+  const voll = bilder.has(t), jetzt = t === heute(), blob = voll && await db.holeClip(t), url = blob && URL.createObjectURL(blob);
   zeigeDialog(`<div><div><h2>Tag ${nummer(p, t)} von ${gesamt(p)}</h2><p class="leise">${lang(t)}</p></div>
     ${url ? `<video src="${url}" controls playsinline loop></video>` : ''}
-    <div class="reihe"><button class="btn haupt" id="neuauf">${voll ? 'Neu aufnehmen' : `${SEK} Sekunden aufnehmen`}</button><button class="btn" id="ausgal">Video auswählen</button></div>
+    ${jetzt ? `<div class="reihe"><button class="btn haupt" id="neuauf">${voll ? 'Neu aufnehmen' : `${SEK} Sekunden aufnehmen`}</button><button class="btn" id="ausgal">Video auswählen</button></div>` : ''}
     <div class="reihe">${voll ? '<button class="btn weg" id="tagweg">Löschen</button>' : ''}<button class="btn" data-zu>Schließen</button></div></div>`, () => url && URL.revokeObjectURL(url));
-  $('neuauf').onclick = () => { dlg.close(); oeffneKamera(t); };
-  $('ausgal').onclick = () => { $('videowahl').dataset.ziel = t; $('videowahl').click(); };
+  if (jetzt) {
+    $('neuauf').onclick = () => { dlg.close(); oeffneKamera(t); };
+    $('ausgal').onclick = () => { $('videowahl').dataset.ziel = t; $('videowahl').click(); };
+  }
   if (voll) $('tagweg').onclick = sicher(async () => {
-    if (!await frage('Clip löschen?', `Der Clip vom ${mittel(t)} ist dann weg.`, 'Löschen')) return;
+    if (!await frage('Clip löschen?', jetzt ? 'Du kannst heute noch einen neuen aufnehmen.' : `Der ${mittel(t)} gilt dann als verpasster Tag. Nachholen geht nicht.`, 'Löschen')) return;
     await db.loescheClip(t); bilder.delete(t); vergiss(t); zeige();
   });
 }
@@ -313,7 +321,7 @@ const ja = (n, text) => `<label class="schalter">${text}<input type="checkbox" n
 const radio = (n, w, text) => `<label><input type="radio" name="${n}" value="${w}" ${String(p[n]) === String(w) ? 'checked' : ''}><span>${text}</span></label>`;
 
 async function zeigeFilm() {
-  const tage = imFilm(), letzter = tage.at(-1), sek = tage.length * SEK, von = gesamt(p);
+  const tage = filmTage(), da = imFilm(), letzter = da.at(-1), sek = laenge(tage), fehlt = tage.length - da.length, von = gesamt(p);
   const [alt, altInfo, tonGeht, foto] = await Promise.all([filmDatei(), db.holeMeta('film'), kannTon().catch(() => null), createImageBitmap(bilder.get(letzter).bild)]);
   const geht = 'VideoEncoder' in window && navigator.storage?.getDirectory;
   zeigeDialog(`<form id="ff"><h2>Film machen</h2><canvas id="vor"></canvas>
@@ -332,7 +340,7 @@ async function zeigeFilm() {
     zeichneBild(x, b, h, foto.width, foto.height, (z, ...wo) => z.drawImage(foto, ...wo));
     beschrifte(x, b, h, p, letzter, nummer(p, letzter), von);
     const jetzt = plan(sek, p.hoehe), voll = plan(von * SEK, p.hoehe);
-    $('schaetz').textContent = `${mehr(tage.length, 'Clip', 'Clips')}, ${dauer(sek)}, etwa ${mb(jetzt.bytes)}. Mit allen ${von} Tagen etwa ${mb(voll.bytes)}, nie mehr als 1 GB.`;
+    $('schaetz').textContent = `${mehr(da.length, 'Clip', 'Clips')}${fehlt ? ` und ${mehr(fehlt, 'verpasster Tag', 'verpasste Tage')} (je ${String(LUECKE).replace('.', ',')} s)` : ''}, ${dauer(sek)}, etwa ${mb(jetzt.bytes)}. Mit allen ${von} Tagen etwa ${mb(voll.bytes)}, nie mehr als 1 GB.`;
   };
   neu(); f.onchange = () => { neu(); db.setzeMeta('projekt', p).catch(fehler); };
   f.onsubmit = sicher(async e => { e.preventDefault(); await erstelle(tage, von); });
@@ -352,14 +360,14 @@ async function erstelle(tage, von) {
   document.addEventListener('visibilitychange', sichtbar); wachBleiben();
   try {
     await db.setzeMeta('film', null);
-    const r = await macheFilm(tage.map(t => ({ tag: t, nr: nummer(p, t), lies: () => db.holeClip(t) })), von, p, $('live'), ({ i, n, neustart }) => {
+    const r = await macheFilm(tage.map(t => ({ ...t, lies: () => db.holeClip(t.tag) })), von, p, $('live'), ({ i, n, neustart }) => {
       if (stopp.signal.aborted) return;
       if (neustart) { runde = performance.now(); $('stand').textContent = 'Der Film würde zu groß. Ich fange mit kleinerer Dateigröße neu an.'; return; }
       $('fort').value = i;
       const rest = i > 2 ? (performance.now() - runde) / i * (n - i) / 1000 : 0;
-      $('stand').textContent = `Clip ${i + 1} von ${n}${rest > 5 ? `, noch etwa ${dauer(rest)}` : ''}`;
+      $('stand').textContent = `Tag ${i + 1} von ${n}${rest > 5 ? `, noch etwa ${dauer(rest)}` : ''}`;
     }, stopp.signal);
-    const info = { tage: tage.length, sekunden: r.sekunden, hoehe: r.hoehe, ohneTon: r.ohneTon, kaputt: r.kaputt };
+    const info = { tage: tage.filter(t => !t.fehlt).length, sekunden: r.sekunden, hoehe: r.hoehe, ohneTon: r.ohneTon, kaputt: r.kaputt };
     await db.setzeMeta('film', info);
     if (!stopp.signal.aborted) zeigeFertig(r.datei, info);
   } catch (x) {

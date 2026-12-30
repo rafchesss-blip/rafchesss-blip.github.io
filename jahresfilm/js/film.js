@@ -1,6 +1,7 @@
 // Macht aus den Tagesclips einen Film: Bild für Bild dekodieren, Tageszähler einzeichnen, neu kodieren.
 import { mittel } from './tage.js';
-export const SEK = 3, GRENZE = 1e9;           // 3 Sekunden pro Tag, höchstens 1 GB
+export const SEK = 3, LUECKE = .5, GRENZE = 1e9;   // 3 s pro Clip, 0,5 s pro verpasstem Tag, höchstens 1 GB
+export const laenge = tage => tage.reduce((s, t) => s + (t.fehlt ? LUECKE : SEK), 0);
 const FPS = 30, TON = 128e3, RATE = 48000;
 const bib = () => import('../vendor/mediabunny.min.mjs');
 
@@ -39,6 +40,16 @@ export function beschrifte(c, b, h, o, tag, nr, von) {
     c.fillStyle = 'rgba(255,255,255,.3)'; c.fillRect(0, ly, b, d);
     c.fillStyle = '#ff6a3d'; c.fillRect(0, ly, b * nr / von, d);
   }
+  c.restore();
+}
+
+/** Tafel für einen Tag ohne Clip */
+function zeichneLuecke(c, b, h) {
+  c.fillStyle = '#14171c'; c.fillRect(0, 0, b, h);
+  c.save();
+  c.fillStyle = '#ff6a3d'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.font = `800 ${Math.min(b, h) * .1}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
+  c.fillText('Verpasster Tag', b / 2, h / 2);
   c.restore();
 }
 
@@ -96,7 +107,7 @@ async function tonVon(blob, spur, t0, dauer) {
 }
 
 /**
- * clips: [{ tag, nr, lies: () => Promise<Blob> }], o: { format, hoehe, ort, datum, linie, ton }
+ * clips: [{ tag, nr, lies: () => Promise<Blob> }] oder [{ tag, nr, fehlt: true }], o: { format, hoehe, ort, datum, linie, ton }
  * melde({ i, n, neustart }), leinwand: Canvas, in das gezeichnet wird (zugleich Live-Bild)
  */
 export async function macheFilm(clips, von, o, leinwand, melde, signal, grenze = GRENZE) {
@@ -104,7 +115,7 @@ export async function macheFilm(clips, von, o, leinwand, melde, signal, grenze =
   const ton = o.ton ? await kannTon() : null;
   for (let faktor = 1, versuch = 0; versuch < 6; versuch++) {
     // Reicht weniger Bitrate nicht, wird ab dem dritten Versuch auch das Bild kleiner
-    const p = plan(clips.length * SEK, Math.min(o.hoehe, [1080, 1080, 720, 480, 360, 240][versuch]), grenze, faktor);
+    const p = plan(laenge(clips), Math.min(o.hoehe, [1080, 1080, 720, 480, 360, 240][versuch]), grenze, faktor);
     const r = await durchlauf(M, clips, von, o, p, ton, leinwand, melde, signal, grenze);
     if (r.datei) return { ...r, ohneTon: o.ton && !ton };
     faktor *= Math.min(.85, r.passt);          // wäre zu groß geworden: mit weniger Bitrate noch einmal
@@ -127,7 +138,7 @@ async function durchlauf(M, clips, von, o, p, ton, leinwand, melde, signal, gren
   aus.addVideoTrack(bild, { frameRate: FPS });
   const klang = ton && new M.AudioBufferSource({ codec: ton, quality: new M.Quality({ bitrate: TON }), onEncodedPacket: zaehle });
   if (klang) aus.addAudioTrack(klang);
-  const kaputt = [];
+  const kaputt = [], sekunden = laenge(clips);
   let nr = 0, fertig = false;
   try {
     await aus.start();
@@ -135,7 +146,12 @@ async function durchlauf(M, clips, von, o, p, ton, leinwand, melde, signal, gren
       const clip = clips[i];
       melde({ i, n: clips.length });
       let ein, folge;
-      try {
+      if (clip.fehlt) {
+        signal.throwIfAborted();
+        zeichneLuecke(c, b, h); beschrifte(c, b, h, o, clip.tag, clip.nr, von);
+        for (let k = 0; k < LUECKE * FPS; k++) await bild.add(nr++ / FPS, 1 / FPS);
+        if (klang) await klang.add(await tonVon(null, null, 0, LUECKE));
+      } else try {
         const blob = await clip.lies();
         ein = new M.Input({ source: new M.BlobSource(blob), formats: M.ALL_FORMATS });
         const v = await ein.getPrimaryVideoTrack(), a = klang && await ein.getPrimaryAudioTrack();
@@ -165,8 +181,8 @@ async function durchlauf(M, clips, von, o, p, ton, leinwand, melde, signal, gren
         kaputt.push(clip.tag);                  // ein defekter Clip soll nicht den ganzen Film verhindern
       } finally { await folge?.return?.().catch(() => {}); ein?.dispose(); }
       // Wird der Film zu groß? Dann früh abbrechen statt erst am Ende.
-      const hoch = bytes / (i + 1) * clips.length;
-      if (bytes > grenze * .98 || (i + 1 >= clips.length * .1 && i > 1 && hoch > grenze * .98)) return { passt: grenze * .9 / hoch };
+      const fertigSek = nr / FPS, hoch = bytes / Math.max(fertigSek, .1) * sekunden;
+      if (bytes > grenze * .98 || (fertigSek >= sekunden * .1 && fertigSek > 2 * SEK && hoch > grenze * .98)) return { passt: grenze * .9 / hoch };
       await new Promise(r => setTimeout(r));
     }
     if (!nr) throw new Error('Keiner der Clips ließ sich lesen.');
