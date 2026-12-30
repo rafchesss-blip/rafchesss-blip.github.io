@@ -1,0 +1,16 @@
+{
+  "name": "Jahresfilm",
+  "short_name": "Jahresfilm",
+  "lang": "de",
+  "description": "Jeden Tag 3 Sekunden aufnehmen, am Ende entsteht daraus ein Film.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#14171c",
+  "theme_color": "#14171c",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

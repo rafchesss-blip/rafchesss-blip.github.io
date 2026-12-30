@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Jahresfilm</title>
+<meta name="description" content="Jeden Tag 3 Sekunden aufnehmen, am Ende entsteht daraus ein Film.">
+<meta name="theme-color" content="#eef1f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14171c" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Jahresfilm">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app"></main>
+<section id="kamera" hidden aria-label="Kamera">
+  <video id="sucher" playsinline muted autoplay></video>
+  <video id="probe" playsinline loop hidden></video>
+  <div id="kamkopf"><strong id="kamtitel"></strong><span id="kaminfo" role="status"></span></div>
+  <div id="kamfuss"></div>
+</section>
+<dialog id="dlg"></dialog>
+<input type="file" id="videowahl" accept="video/*" hidden>
+<input type="file" id="zipwahl" accept=".zip,application/zip" hidden>
+<div id="toast" role="status" popover="manual"></div>
+<noscript>Jahresfilm braucht JavaScript.</noscript>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
